@@ -515,13 +515,30 @@ select { padding: 0.55rem; }
 
 noscript { display: block; width: min(760px, 100%); margin: 2rem auto; padding: 1rem; border: 1px solid var(--red); }
 
+@media (max-height: 820px) and (min-width: 981px) {
+  body { padding: 0.55rem clamp(0.85rem, 2vw, 2rem) 0.75rem; }
+  .back-link { margin-bottom: 0.35rem; font-size: 0.88rem; }
+  .game-header { margin-bottom: 0.45rem; align-items: center; }
+  .eyebrow { display: none; }
+  h1 { font-size: clamp(1.3rem, 2.5vw, 1.95rem); }
+  .icon-button { min-height: 36px; padding: 0.35rem 0.65rem; font-size: 0.86rem; }
+  .progress-wrap { margin-bottom: 0.5rem; }
+  .progress-copy { margin-bottom: 0.22rem; font-size: 0.76rem; }
+  .game-shell { min-height: 0; height: calc(100dvh - 8.2rem); }
+  .scene-visual img { max-height: 100%; }
+  .story-panel { max-height: 100%; padding: 0.85rem 1.15rem; }
+  .story-heading { padding-bottom: 0.6rem; }
+  .story-heading h2 { font-size: clamp(1.25rem, 2vw, 1.7rem); }
+}
+
 @media (max-width: 980px) {
-  body { padding: 1rem; }
-  .game-header { align-items: start; }
-  .game-shell { grid-template-columns: 1fr; }
-  .scene-visual img { min-height: 0; height: auto; }
+  body { padding: 0.75rem; }
+  .back-link { margin-bottom: 0.45rem; }
+  .game-header { align-items: start; margin-bottom: 0.6rem; }
+  .game-shell { grid-template-columns: 1fr; min-height: 0; }
+  .scene-visual img { min-height: 0; height: auto; max-height: 44dvh; }
   .scene-visual::after { background: linear-gradient(0deg, rgba(8, 11, 11, 0.32), transparent 28%); }
-  .story-panel { max-height: none; overflow: visible; border-top: 1px solid var(--line); border-left: 0; }
+  .story-panel { max-height: none; overflow: visible; border-top: 1px solid var(--line); border-left: 0; padding: 0.9rem 1rem; }
 }
 
 @media (max-width: 620px) {

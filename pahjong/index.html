@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f1e8">
   <title>Pahjong – Mahjong-Solitaire</title>
   <meta name="description" content="Mahjong-Solitaire im klassischen 144-Stein-Turtle-Layout mit Zoom, Hinweisen, Bestzeiten und Tastatursteuerung.">
@@ -41,18 +41,6 @@
 
     <p id="message" class="message" role="status" aria-live="polite">Wähle einen freien Stein.</p>
 
-    <section class="quick-guide" aria-labelledby="quick-guide-title">
-      <div class="guide-heading">
-        <p class="eyebrow">KURZANLEITUNG</p>
-        <h2 id="quick-guide-title">So spielst du</h2>
-      </div>
-      <ol>
-        <li><span class="step">1</span><div><strong>Freie Steine</strong><p>Oben frei und links oder rechts offen.</p></div></li>
-        <li><span class="step">2</span><div><strong>Paare finden</strong><p>Gleiches Motiv – oder je zwei Blumen bzw. Jahreszeiten.</p></div></li>
-        <li><span class="step">3</span><div><strong>Brett leeren</strong><p>Entferne alle 144 Steine bis zur untersten Schicht.</p></div></li>
-      </ol>
-    </section>
-
     <section class="board-card" aria-labelledby="board-title">
       <div class="board-toolbar">
         <div>
@@ -82,6 +70,18 @@
       <button id="shuffle" type="button">🔀 Neu mischen</button>
       <button id="undo" type="button">↶ Rückgängig</button>
       <button id="new-game" type="button" class="primary">＋ Neues Spiel</button>
+    </section>
+
+    <section class="quick-guide" aria-labelledby="quick-guide-title">
+      <div class="guide-heading">
+        <p class="eyebrow">KURZANLEITUNG</p>
+        <h2 id="quick-guide-title">So spielst du</h2>
+      </div>
+      <ol>
+        <li><span class="step">1</span><div><strong>Freie Steine</strong><p>Oben frei und links oder rechts offen.</p></div></li>
+        <li><span class="step">2</span><div><strong>Paare finden</strong><p>Gleiches Motiv – oder je zwei Blumen bzw. Jahreszeiten.</p></div></li>
+        <li><span class="step">3</span><div><strong>Brett leeren</strong><p>Entferne alle 144 Steine bis zur untersten Schicht.</p></div></li>
+      </ol>
     </section>
 
     <details class="rules">

@@ -428,21 +428,70 @@
     const gap = Number.parseFloat(style.columnGap) || 3;
     const width = Math.max(210, ui.tableau.clientWidth || 700);
     const columnWidth = (width - gap * 6) / 7;
+    const vh = window.innerHeight || 800;
     const maxCardW = window.innerWidth >= 1400 ? 112 : 94;
-    const cardWidth = Math.min(maxCardW, Math.max(28, columnWidth - 2));
+    // Auf Tablets im Querformat und kompakten Bildschirmen Kartenhöhe an die Viewport-Höhe anpassen,
+    // damit obere Ablagen und lange Tableau-Spalten gleichzeitig ins Bild passen.
+    const heightCappedW = vh <= 820 ? Math.max(40, Math.floor(vh * 0.155 * 0.72)) : maxCardW;
+    const cardWidth = Math.min(maxCardW, heightCappedW, Math.max(28, columnWidth - 2));
     const cardHeight = cardWidth / .72;
+    if (ui.table) ui.table.style.setProperty('--card-w', `${Math.round(cardWidth)}px`);
+
+    const topPiles = ui.table && ui.table.querySelector('.top-piles');
+    const topPilesH = topPiles ? Math.max(cardHeight + 14, topPiles.getBoundingClientRect().height) : cardHeight + 22;
+    const tableStyle = ui.table ? getComputedStyle(ui.table) : null;
+    const tablePadY = tableStyle ? (parseFloat(tableStyle.paddingTop) + parseFloat(tableStyle.paddingBottom)) : 20;
+    const tableauPadTop = parseFloat(style.paddingTop) || 10;
+    const tableOffset = ui.table ? Math.min(ui.table.offsetTop, Math.round(vh * 0.42)) : 180;
+    const maxFitInView = vh - tableOffset - topPilesH - tablePadY - tableauPadTop - 10;
+    const maxFitInTable = vh - topPilesH - tablePadY - tableauPadTop - 16;
+    const targetColHeight = Math.max(cardHeight + 70, Math.min(maxFitInTable, Math.max(maxFitInView, Math.round(vh * 0.44))));
+
     return {
+      cardWidth,
       cardHeight,
-      downStep: Math.max(11, Math.min(28, cardHeight * .20)),
-      upStep: Math.max(18, Math.min(40, cardHeight * .33))
+      targetColHeight,
+      downStep: Math.max(9, Math.min(24, cardHeight * .18)),
+      minDownStep: Math.max(4, Math.min(9, cardHeight * .065)),
+      upStep: Math.max(17, Math.min(36, cardHeight * .31)),
+      minUpStep: Math.max(15, Math.min(22, cardHeight * .19))
     };
+  }
+
+  function columnSteps(column, geometry) {
+    let downCount = 0;
+    let upCount = 0;
+    for (let i = 0; i < column.length - 1; i++) {
+      if (column[i].faceUp) upCount++;
+      else downCount++;
+    }
+    let downStep = geometry.downStep;
+    let upStep = geometry.upStep;
+    const budget = Math.max(0, geometry.targetColHeight - geometry.cardHeight - 8);
+    const naturalSpan = downCount * downStep + upCount * upStep;
+    if (naturalSpan > budget && (downCount + upCount) > 0) {
+      // Erst verdeckte Karten enger stapeln (sie zeigen nur den Rand), dann offene sanft komprimieren.
+      if (downCount > 0) {
+        const minDownTotal = downCount * geometry.minDownStep;
+        const neededReduction = naturalSpan - budget;
+        const maxDownSavings = downCount * (downStep - geometry.minDownStep);
+        const downSavings = Math.min(neededReduction, maxDownSavings);
+        downStep = (downCount * downStep - downSavings) / downCount;
+        if (downCount * downStep < minDownTotal) downStep = geometry.minDownStep;
+      }
+      const remaining = budget - downCount * downStep;
+      if (upCount > 0 && upCount * upStep > remaining) {
+        upStep = Math.max(geometry.minUpStep, remaining / upCount);
+      }
+    }
+    return { downStep, upStep };
   }
 
   function renderTableau() {
     ui.tableau.replaceChildren();
     const geometry = tableauGeometry();
     const columns = [];
-    let maximumBottom = 260;
+    let maximumBottom = Math.min(260, Math.max(180, Math.round(geometry.targetColHeight * 0.72)));
 
     state.tableau.forEach((column, col) => {
       const wrapper = document.createElement('div');
@@ -456,11 +505,12 @@
       if (selected && E.canMoveToTableau(state, selected, col)) wrapper.classList.add('legal-target');
       if (hintMove && hintMove.destination && hintMove.destination.zone === 'tableau' && hintMove.destination.col === col) wrapper.classList.add('hinted');
 
+      const steps = columnSteps(column, geometry);
       let top = 0;
       column.forEach((card, index) => {
         const source = { zone: 'tableau', col, index };
         wrapper.appendChild(cardButton(card, source, top, index + 1));
-        if (index < column.length - 1) top += card.faceUp ? geometry.upStep : geometry.downStep;
+        if (index < column.length - 1) top += card.faceUp ? steps.upStep : steps.downStep;
       });
       const bottom = column.length ? top + geometry.cardHeight + 8 : geometry.cardHeight + 8;
       maximumBottom = Math.max(maximumBottom, bottom);

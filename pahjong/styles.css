@@ -50,7 +50,8 @@ button { font: inherit; color: inherit; }
 .zoom-controls { display: flex; align-items: center; gap: .35rem; }
 .zoom-controls button { min-width: 2.65rem; min-height: 2.65rem; border: 1px solid var(--line); border-radius: .25rem; background: var(--panel2); cursor: pointer; font-weight: 850; }
 .zoom-controls output { min-width: 3.8rem; color: var(--muted); text-align: center; font-size: .78rem; font-variant-numeric: tabular-nums; }
-.board-shell { width: 100%; overflow: auto; border: 3px solid color-mix(in srgb, var(--line) 40%, #5f3f18); background: #0b453b; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.board-shell { width: 100%; overflow: auto; border: 3px solid color-mix(in srgb, var(--line) 40%, #5f3f18); background: #0b453b; overscroll-behavior: contain; scrollbar-gutter: stable; margin-inline: auto; }
+.board-shell[data-zoomed="false"] { max-width: min(100%, calc((100dvh - 285px) * 1.52)); overflow: hidden; scrollbar-gutter: auto; }
 .board-shell:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .board { position: relative; width: 100%; min-width: 0; aspect-ratio: 1.52 / 1; overflow: visible; background: radial-gradient(circle at 50% 45%, #217563, #0c4b40 72%); }
 
@@ -266,33 +267,82 @@ html[data-game-style="contrast"] .board-shell { border-color: #fff; box-shadow: 
 }
 
 @media (max-width: 860px) {
-  .site-header, main, footer { width: min(100% - .9rem, 1220px); }
-  .title-row { align-items: start; }
+  .site-header, main, footer { width: min(100% - .8rem, 1220px); }
+  .site-header { margin-top: .35rem; padding: .5rem .75rem .55rem; border-radius: .9rem; }
+  .site-header::after { display: none; }
+  .title-row { align-items: center; margin-top: .2rem; }
+  .title-row .eyebrow, .title-row > div > p:last-child { display: none; }
+  .title-row h1 { font-size: clamp(1.35rem, 5vw, 1.95rem); }
   .deal-badge { display: none; }
-  .hud { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .quick-guide { grid-template-columns: 1fr; }
+  .hud { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; margin-top: .4rem; }
+  .hud div { padding: .3rem .25rem; }
+  .hud strong { font-size: .92rem; }
+  .message { margin: .35rem auto; font-size: .86rem; }
+  .quick-guide { grid-template-columns: 1fr; margin-bottom: .75rem; }
   .quick-guide ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
-  .board-toolbar { align-items: start; flex-direction: column; }
-  .zoom-controls { width: 100%; }
-  .zoom-controls button { min-height: 2.75rem; flex: 1; }
-  .zoom-controls output { flex: 0 0 3.8rem; }
-  .controls { grid-template-columns: 1fr 1fr; }
-  .controls button { min-height: 3rem; }
+  .board-card { margin-top: .35rem; padding: .45rem; }
+  .board-toolbar { align-items: center; flex-wrap: wrap; gap: .4rem; margin-bottom: .38rem; }
+  .board-toolbar p { display: none; }
+  .board-toolbar h2 { font-size: 1rem; }
+  .zoom-controls button { min-height: 2.75rem; min-width: 2.75rem; padding-inline: .45rem; }
+  .zoom-controls output { min-width: 3.1rem; }
+  .controls { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .38rem; margin: .45rem 0; }
+  .controls button { min-height: 2.75rem; font-size: .84rem; padding: .38rem .4rem; }
   .rules-grid { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 560px) {
   .quick-guide ol { grid-template-columns: 1fr; gap: .45rem; }
+  .controls { grid-template-columns: 1fr 1fr; }
+  .board-toolbar { align-items: start; flex-direction: column; }
+  .zoom-controls { width: 100%; }
+  .zoom-controls button { flex: 1; }
+  .board-shell[data-zoomed="false"] { max-width: 100%; }
 }
 
 @media (max-width: 430px) {
-  .site-header h1 { font-size: 2rem; }
+  .site-header h1 { font-size: 1.45rem; }
   .zoom-controls button { min-width: 0; padding-inline: .2rem; overflow-wrap: anywhere; font-size: .76rem; }
   .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hud div:last-child { grid-column: 1 / -1; }
-  .board-card { padding-inline: .35rem; }
-  .legend { display: grid; grid-template-columns: 1fr 1fr; }
+  .hud span { font-size: .58rem; overflow: hidden; text-overflow: ellipsis; }
+  .hud strong { font-size: .88rem; }
+  .board-card { padding-inline: .32rem; }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem .5rem; font-size: .7rem; }
   .rules-grid { grid-template-columns: 1fr; }
+}
+
+/* Tablets im Querformat und kompakte Bildschirmhöhen: gesamtes 144-Stein-Brett im Blick */
+@media (max-height: 820px) and (min-width: 561px) {
+  .site-header, main, footer { width: min(1220px, calc(100% - 1rem)); }
+  .site-header { margin-top: .3rem; padding: .38rem .75rem .42rem; border-radius: .85rem; }
+  .site-header::after { display: none; }
+  .title-row { margin-top: .12rem; align-items: center; }
+  .title-row .eyebrow, .title-row > div > p:last-child { display: none; }
+  .title-row h1 { font-size: clamp(1.2rem, 2.3vw, 1.65rem); }
+  .deal-badge { padding: .2rem .45rem; font-size: .64rem; }
+  .deal-badge strong { font-size: .78rem; }
+  .hud { margin-top: .32rem; gap: .3rem; }
+  .hud div { padding: .24rem .25rem; border-radius: .55rem; }
+  .hud span { font-size: .58rem; }
+  .hud strong { font-size: .9rem; }
+  .message { margin: .25rem auto; padding: .16rem .65rem; font-size: .82rem; min-height: 1.25em; }
+  .board-card { margin-top: .3rem; padding: .4rem .55rem; border-radius: .85rem; }
+  .board-toolbar { margin-bottom: .3rem; }
+  .board-toolbar h2 { font-size: .95rem; }
+  .board-toolbar p { display: none; }
+  .zoom-controls button { min-width: 2.75rem; min-height: 2.75rem; font-size: .82rem; }
+  .board-shell { padding: .22rem; border-width: 4px; }
+  .board-shell[data-zoomed="false"] { max-width: min(100%, calc((100dvh - 265px) * 1.52)); }
+  .legend { margin-top: .28rem; font-size: .7rem; gap: .3rem .75rem; }
+  .controls { margin: .38rem 0; gap: .4rem; }
+  .controls button { min-height: 2.75rem; padding: .3rem .5rem; font-size: .84rem; }
+  .quick-guide { margin-bottom: .6rem; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .title-row, .message, .legend { display: none; }
+  .board-shell[data-zoomed="false"] { max-width: min(100%, calc((100dvh - 175px) * 1.52)); }
 }
 
 @media (min-width: 1920px) {

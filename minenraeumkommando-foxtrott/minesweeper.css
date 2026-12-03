@@ -30,7 +30,7 @@ body {
     padding: 1.5rem 1rem 4rem;
 }
 
-.app-header { text-align: center; margin-bottom: 1.2rem; }
+.app-header { text-align: center; margin-bottom: 1.2rem; padding-inline: 3.2rem; max-width: 100%; }
 .app-header h1 {
     font-size: clamp(1.6rem, 4.5vw, 2.4rem);
     letter-spacing: 0.02em;
@@ -437,13 +437,38 @@ body {
 @media (min-width: 1800px) {
     :root { --cell-size: 38px; }
 }
+@media (max-height: 820px) {
+    body { padding: 0.55rem 0.75rem 3.5rem; }
+    .app-header { margin-bottom: 0.45rem; }
+    .app-header h1 { font-size: clamp(1.25rem, 3vw, 1.75rem); }
+    .app-header p { display: none; }
+    #game { gap: 0.5rem; }
+    .hud { padding: 0.35rem 0.65rem; gap: 0.55rem; }
+    .hud .hud-box { min-width: 62px; }
+    .hud .hud-value { font-size: 1.25rem; }
+    #smiley { width: 42px; height: 42px; font-size: 1.4rem; }
+    #mode-toggle, #menu-btn { min-height: 36px; padding: 0.3rem 0.6rem; font-size: 0.82rem; }
+    #board-wrap { max-height: calc(100dvh - 150px); }
+    #sound-toggle { top: 8px; right: 8px; width: 38px; height: 38px; font-size: 1.05rem; }
+    #menu-overlay { padding: 0.75rem 1rem 1rem; }
+    #menu-overlay h1 { font-size: clamp(1.45rem, 4vw, 2.1rem); margin-bottom: 0.2rem; }
+    #menu-overlay .subtitle { margin-bottom: 0.85rem; font-size: 0.76rem; }
+    .difficulty-buttons { gap: 0.45rem; width: min(320px, 92vw); }
+    .btn { padding: 0.58rem 0.85rem; font-size: 0.92rem; }
+    #custom-form { gap: 0.35rem 0.65rem; margin-top: 0.35rem; }
+    #custom-form input { padding: 0.32rem 0.45rem; }
+}
 @media (max-width: 700px) {
-    :root { --cell-size: 34px; }
-    body { padding: 1rem 0.5rem 5rem; }
-    .hud { gap: 0.55rem; padding: 0.5rem 0.65rem; }
-    .hud .hud-box { min-width: 64px; }
-    #board-wrap { max-height: 62dvh; }
+    :root { --cell-size: 32px; }
+    body { padding: 0.65rem 0.45rem 4rem; }
+    .app-header { margin-bottom: 0.5rem; padding-inline: 2.9rem; }
+    .app-header h1 { font-size: clamp(1.2rem, 5.2vw, 1.65rem); }
+    .app-header p { display: none; }
+    .hud { gap: 0.45rem; padding: 0.4rem 0.55rem; }
+    .hud .hud-box { min-width: 56px; }
+    #board-wrap { max-height: calc(100dvh - 195px); }
+    .back-link { left: 8px; bottom: 8px; padding: 6px 11px; font-size: 0.84rem; }
 }
 @media (max-width: 480px) {
-    :root { --cell-size: 34px; }
+    :root { --cell-size: 28px; }
 }

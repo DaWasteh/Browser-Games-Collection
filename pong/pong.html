@@ -347,6 +347,17 @@
         .game-collection-link:hover { background: #044; }
         .game-collection-link:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
+        @media (max-height: 760px) {
+            body { padding: 8px 12px 46px; gap: 5px; }
+            h1 { font-size: clamp(1.05rem, 2.4vmin, 1.55rem); }
+            #top-actions { min-height: 32px; }
+            .hud-btn { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+            #game-container { max-height: min(calc(100dvh - 185px), 460px); }
+            #controls-info { font-size: 0.76rem; line-height: 1.35; }
+            .menu-card { padding: 14px 16px; }
+            .overlay-screen { gap: 8px; }
+        }
+
         @media (max-height: 460px) and (orientation: landscape) {
             body { padding: 6px 10px 44px; gap: 4px; justify-content: flex-start; }
             h1 { font-size: 1rem; letter-spacing: 4px; }

@@ -565,21 +565,62 @@
     return button;
   }
 
-  // Kartengeometrie aus der realen Spaltenbreite: echtes Verhältnis 0,72 auf allen Bildschirmen.
+  // Kartengeometrie aus der realen Spaltenbreite und Viewport-Höhe:
+  // lange Spalten komprimieren sich dynamisch, damit nichts im Bild abgeschnitten wird.
   function geometry() {
     const style = getComputedStyle(els.tableau);
     const gap = Number.parseFloat(style.columnGap) || 2;
     const width = Math.max(260, els.tableau.clientWidth || 700);
     const columnWidth = (width - gap * 9) / 10;
+    const vh = window.innerHeight || 800;
     const maxCardW = window.innerWidth >= 1920 ? 116 : 96;
-    const cardWidth = Math.min(maxCardW, Math.max(24, columnWidth - 2));
+    const heightCappedW = vh <= 820 ? Math.max(36, Math.floor(vh * 0.165 * 0.72)) : maxCardW;
+    const cardWidth = Math.min(maxCardW, heightCappedW, Math.max(24, columnWidth - 2));
     const cardHeight = cardWidth / 0.72;
+    els.tableau.style.setProperty('--card-w', `${Math.round(cardWidth)}px`);
+
+    const area = els.tableau.closest('.tableau-area');
+    const stockRow = area && area.querySelector('.stock-row');
+    const stockH = stockRow ? stockRow.getBoundingClientRect().height + 10 : 48;
+    const areaOffset = area ? Math.min(area.offsetTop, Math.round(vh * 0.36)) : 165;
+    const maxFitInView = vh - areaOffset - stockH - 22;
+    const maxFitInArea = vh - stockH - 28;
+    const targetColHeight = Math.max(cardHeight + 70, Math.min(maxFitInArea, Math.max(maxFitInView, Math.round(vh * 0.52))));
+
     return {
       cardHeight,
       labelHeight: 20,
-      upStep: Math.max(14, Math.min(36, cardHeight * 0.32)),
-      downStep: Math.max(6, Math.min(16, cardHeight * 0.14))
+      targetColHeight,
+      upStep: Math.max(14, Math.min(34, cardHeight * 0.31)),
+      minUpStep: Math.max(13, Math.min(20, cardHeight * 0.19)),
+      downStep: Math.max(6, Math.min(15, cardHeight * 0.13)),
+      minDownStep: Math.max(4, Math.min(7, cardHeight * 0.06))
     };
+  }
+
+  function columnSteps(column, g) {
+    let downCount = 0;
+    let upCount = 0;
+    for (let i = 0; i < column.length - 1; i++) {
+      if (column[i].faceUp) upCount++;
+      else downCount++;
+    }
+    let downStep = g.downStep;
+    let upStep = g.upStep;
+    const budget = Math.max(0, g.targetColHeight - g.labelHeight - g.cardHeight - 10);
+    const naturalSpan = downCount * downStep + upCount * upStep;
+    if (naturalSpan > budget && (downCount + upCount) > 0) {
+      if (downCount > 0) {
+        const needed = naturalSpan - budget;
+        const maxSavings = downCount * (downStep - g.minDownStep);
+        downStep = (downCount * downStep - Math.min(needed, maxSavings)) / downCount;
+      }
+      const remaining = budget - downCount * downStep;
+      if (upCount > 0 && upCount * upStep > remaining) {
+        upStep = Math.max(g.minUpStep, remaining / upCount);
+      }
+    }
+    return { downStep, upStep };
   }
 
   // Jedes Rendering läuft als FLIP-Animation: Karten fliegen sichtbar an ihren neuen Platz.
@@ -599,7 +640,7 @@
     const wrappers = [];
     const g = geometry();
     const selectedMoving = state.selected ? state.columns[state.selected.column][state.selected.index] : null;
-    let maximumHeight = 280;
+    let maximumHeight = Math.min(280, Math.max(190, Math.round(g.targetColHeight * 0.72)));
 
     state.columns.forEach((column, columnIndex) => {
       const wrapper = document.createElement('div');
@@ -619,12 +660,13 @@
         wrapper.classList.add('selected-target');
       }
 
+      const steps = columnSteps(column, g);
       let top = g.labelHeight;
       column.forEach((card, index) => {
         wrapper.append(makeCardButton(card, columnIndex, index, top, g.cardHeight));
-        top += card.faceUp ? g.upStep : g.downStep;
+        if (index < column.length - 1) top += card.faceUp ? steps.upStep : steps.downStep;
       });
-      const colBottom = column.length ? top - (column.at(-1).faceUp ? g.upStep : g.downStep) + g.cardHeight + 12 : g.labelHeight + g.cardHeight + 12;
+      const colBottom = column.length ? top + g.cardHeight + 10 : g.labelHeight + g.cardHeight + 10;
       maximumHeight = Math.max(maximumHeight, colBottom);
       wrappers.push(wrapper);
       wrapper.addEventListener('click', event => {

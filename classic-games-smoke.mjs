@@ -821,6 +821,7 @@ try {
     { width: 414, height: 896, orientation: 'portraitPrimary', mobile: true, dpr: 1 },
     { width: 812, height: 375, orientation: 'landscapePrimary', mobile: true },
     { width: 768, height: 1024, orientation: 'portraitPrimary', mobile: false },
+    { width: 1024, height: 640, orientation: 'landscapePrimary', mobile: true },
     { width: 1024, height: 768, orientation: 'landscapePrimary', mobile: false },
     { width: 1280, height: 800, orientation: 'landscapePrimary', mobile: false },
     { width: 1366, height: 768, orientation: 'landscapePrimary', mobile: false },
@@ -856,7 +857,7 @@ try {
     assert(errors.length === 0, `${game.name}: Laufzeit-/Console-Fehler: ${JSON.stringify(errors).slice(0, 600)}`);
   }
 
-  console.log(`classic-games-smoke ok (${games.length} Spiele, 13 Phone 9:16/9:18, Tablet, 16:10, 16:9, 21:9 & 32:9 Viewports, Boot, 0 Fehler, kein Überlauf, Tastatur-Nicht-Hijack, Regressionen)`);
+  console.log(`classic-games-smoke ok (${games.length} Spiele, 14 Phone 9:16/9:18, Tablet, 16:10, 16:9, 21:9 & 32:9 Viewports, Boot, 0 Fehler, kein Überlauf, Tastatur-Nicht-Hijack, Regressionen)`);
   await cdp.send('Browser.close').catch(() => {});
 } finally {
   cdp?.socket.close();

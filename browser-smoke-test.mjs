@@ -227,6 +227,7 @@ try {
       { width: 414, height: 896, mobile: true, deviceScaleFactor: 2 },
       { width: 667, height: 375, mobile: true, deviceScaleFactor: 2 },
       { width: 768, height: 1024, mobile: false, deviceScaleFactor: 1 },
+      { width: 1024, height: 640, mobile: true, deviceScaleFactor: 2 },
       { width: 1024, height: 768, mobile: false, deviceScaleFactor: 1 },
       { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 },
       { width: 1366, height: 768, mobile: false, deviceScaleFactor: 1 },
@@ -1288,6 +1289,59 @@ try {
       assert(klondike.escapeClosedAndRestored, 'panndike: Escape did not close confirmation and restore focus');
       assert(klondike.allColumnsInside, 'panndike: all seven tableau columns must fit inside the board');
       assert(klondike.cardsBeforeGuide, 'panndike: cards overlap the following guide/controls');
+
+      // v2.8 Regression: Tablet-Querformat (1024×640) mit langer 17-Karten-Spalte
+      // (5 verdeckt + K..2 offen) darf weder obere Ablagen noch unterste Karte abschneiden.
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 640, mobile: true, deviceScaleFactor: 2 });
+      const longStackPayload = await evaluate(`(() => {
+        const st = PanndikeEngine.createState({ seed: 'tablet-long-stack', drawCount: 1 });
+        const all = [...st.stock, ...st.waste, ...st.tableau.flat(), ...Object.values(st.foundations).flat()];
+        const take = (suit, rank, faceUp) => {
+          const i = all.findIndex(c => c.suit === suit && c.rank === rank);
+          const [card] = all.splice(i, 1);
+          card.faceUp = faceUp;
+          return card;
+        };
+        const longCol = [
+          take('C', 1, false), take('D', 1, false), take('H', 1, false), take('S', 1, false), take('C', 2, false),
+          take('H', 13, true), take('S', 12, true), take('D', 11, true), take('C', 10, true),
+          take('H', 9, true), take('S', 8, true), take('D', 7, true), take('C', 6, true),
+          take('H', 5, true), take('S', 4, true), take('D', 3, true), take('C', 2, true)
+        ];
+        st.tableau = [
+          [all.pop(), all.pop()].map((c, i) => ({ ...c, faceUp: i === 1 })),
+          [all.pop()].map(c => ({ ...c, faceUp: true })),
+          [all.pop(), all.pop()].map(c => ({ ...c, faceUp: true })),
+          [all.pop(), all.pop(), all.pop(), all.pop()].map((c, i) => ({ ...c, faceUp: i >= 1 })),
+          longCol,
+          [all.pop(), all.pop(), all.pop()].map((c, i) => ({ ...c, faceUp: i === 2 })),
+          [all.pop(), all.pop(), all.pop(), all.pop(), all.pop()].map((c, i) => ({ ...c, faceUp: i >= 3 }))
+        ];
+        st.stock = all.map(c => ({ ...c, faceUp: false }));
+        st.waste = [];
+        st.foundations = { S: [], H: [], D: [], C: [] };
+        return JSON.stringify({ version: 3, state: st, elapsedMs: 60000, winRecorded: false });
+      })()`);
+      await navigate('index.html');
+      await evaluate(`localStorage.setItem('panndike-save-v3', ${JSON.stringify(longStackPayload)})`);
+      await navigate('panndike/index.html');
+      await delay(120);
+      const tabletFit = await evaluate(`(() => {
+        const table = document.querySelector('.game-table').getBoundingClientRect();
+        const stock = document.querySelector('#stock').getBoundingClientRect();
+        const col4Cards = [...document.querySelectorAll('.column[data-col="4"] .card')];
+        const lastCard = col4Cards[col4Cards.length - 1]?.getBoundingClientRect();
+        return {
+          vh: window.innerHeight,
+          count: col4Cards.length,
+          tableHeight: Math.round(table.height),
+          stockTop: Math.round(stock.top),
+          lastCardBottom: lastCard ? Math.round(lastCard.bottom) : 0,
+          fitsInViewport: table.height <= window.innerHeight && stock.top >= 0 && lastCard && (lastCard.bottom - table.top) <= window.innerHeight
+        };
+      })()`);
+      assert(tabletFit.count === 17 && tabletFit.fitsInViewport, `panndike: 17-card tablet stack clips viewport ${JSON.stringify(tabletFit)}`);
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
     }
 
     if (game === 'texttl') {
@@ -1461,7 +1515,7 @@ try {
     };
   })()`);
   assert(launcher.count === 20 && launcher.unique === 20 && launcher.allTargetsLoad && launcher.headerCount === '20', `launcher: expected 20 unique loadable games ${JSON.stringify(launcher)}`);
-  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 2.7') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.actionChip && !launcher.overflow, `launcher: v2.7 integration is incomplete ${JSON.stringify(launcher)}`);
+  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 2.8') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.actionChip && !launcher.overflow, `launcher: v2.8 integration is incomplete ${JSON.stringify(launcher)}`);
 
   // v1.9: Kategorie-Chips, Suche und Ton-Schalter des Launchers.
   const launcherFilters = await evaluate(`(async () => {
@@ -1617,7 +1671,7 @@ try {
   assert(pahjongKeys.compactHistory, 'pahjong: undo history still stores full 144-tile state clones');
   assert(pahjongKeys.won && pahjongKeys.resultFocused && pahjongKeys.terminalUndo, `pahjong: full solution/result/terminal undo failed ${JSON.stringify(pahjongKeys)}`);
 
-  console.log(`browser smoke ok (${games.length} styled games, 20 launcher games, 13 Phone 9:16/9:18, Landscape, Tablet, 16:10, 16:9, 21:9 & 32:9 Viewports at DPR 1–3 × 3 styles, navigation, contrast, focus)`);
+  console.log(`browser smoke ok (${games.length} styled games, 20 launcher games, 14 Phone 9:16/9:18, Landscape, Tablet, 16:10, 16:9, 21:9 & 32:9 Viewports at DPR 1–3 × 3 styles, navigation, contrast, focus)`);
   await cdp.send('Browser.close').catch(() => {});
 } finally {
   cdp?.socket.close();

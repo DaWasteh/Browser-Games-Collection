@@ -507,29 +507,66 @@ html.kb-open .board-scroll { max-height: max(160px, calc(var(--vv-height) - 185p
 }
 
 @media (max-width: 600px) {
-  .site-header, main, footer { width: min(100% - .8rem, 1080px); }
-  .site-header { padding: .45rem 0 .25rem; }
-  .site-header p { font-size: .85rem; }
-  .hud { padding: .4rem .5rem; gap: .45rem .8rem; }
-  .hud div { min-width: 2.8rem; }
-  .hud strong { font-size: .96rem; }
-  .controls-top { gap: .45rem; }
+  .site-header, main, footer { width: min(100% - .7rem, 1080px); }
+  .site-header { padding: .35rem 0 .2rem; }
+  .site-header h1 { font-size: clamp(1.3rem, 6vw, 1.75rem); margin-top: .12rem; }
+  .site-header p { display: none; }
+  .hud { padding: .3rem .4rem; gap: .3rem .6rem; margin: .3rem 0; }
+  .hud div { min-width: 2.6rem; }
+  .hud span { font-size: .6rem; }
+  .hud strong { font-size: .9rem; }
+  .message { margin: .25rem 0; font-size: .84rem; min-height: 1.25em; }
+  .controls-top { gap: .35rem; margin: .25rem 0 .45rem; }
   .controls-top > *, .board-wrap, .side, .clue-col { min-width: 0; width: 100%; }
-  .lang-control { justify-content: space-between; }
-  .diff button { min-width: 0; padding-inline: .25rem; font-size: .84rem; }
-  .active-clue { position: sticky; top: 0; z-index: 12; min-height: 3.4rem; padding: .42rem .55rem; }
-  .board-scroll { max-height: 54dvh; }
+  .lang-control { justify-content: space-between; padding: .22rem .45rem; font-size: .88rem; }
+  .diff button, .daily-btn { min-height: 2.3rem; padding: .32rem .25rem; font-size: .82rem; }
+  .active-clue { position: sticky; top: 0; z-index: 12; min-height: 3rem; padding: .36rem .5rem; margin-bottom: .35rem; }
+  .active-clue strong { font-size: .9rem; }
+  .board-scroll { max-height: min(46dvh, 420px); scrollbar-gutter: auto; }
   .kbd-row { gap: 2px; }
-  .key { min-height: 2.75rem; font-size: .86rem; border-radius: 6px; padding: .35rem 0; }
-  .key.wide { font-size: .82rem; }
-  .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+  .key { min-height: 2.45rem; font-size: .84rem; border-radius: 6px; padding: .28rem 0; }
+  .key.wide { font-size: .8rem; }
+  .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
+  .actions button { min-height: 2.4rem; padding: .38rem .3rem; font-size: .84rem; }
+}
+
+/* Tablets im Querformat und kompakte Bildschirmhöhen: Gitter + Tastatur gleichzeitig sichtbar */
+@media (max-height: 820px) and (min-width: 601px) {
+  .site-header, main, footer { width: min(1220px, 100% - 1rem); }
+  .site-header { padding: .3rem 0 .15rem; }
+  .site-header h1 { margin-top: .1rem; font-size: clamp(1.2rem, 2.4vw, 1.65rem); }
+  .site-header p { display: none; }
+  .hud { padding: .26rem .65rem; margin: .25rem 0; gap: clamp(.45rem, 2vw, 1.4rem); }
+  .hud span { font-size: .62rem; }
+  .hud strong { font-size: .95rem; }
+  .message { margin: .2rem 0; font-size: .84rem; min-height: 1.25em; }
+  .controls-top { gap: .35rem .5rem; margin: .2rem 0 .45rem; }
+  .lang-control { padding: .18rem .42rem; font-size: .84rem; }
+  .lang-control select { padding: .2rem .32rem; }
+  .diff button, .daily-btn { min-height: 2.15rem; padding: .25rem .6rem; font-size: .84rem; }
+  .center-col { gap: .6rem; }
+  .active-clue { min-height: 3.1rem; margin-bottom: .35rem; padding: .35rem .55rem; }
+  .active-clue strong { font-size: .9rem; }
+  .board-scroll { max-height: min(calc(100dvh - 275px), 520px); scrollbar-gutter: auto; }
+  .board { max-width: min(100%, calc(100dvh - 285px)); margin-inline: auto; }
+  .side { gap: .42rem; }
+  .word-input-wrap { padding: .36rem .5rem; gap: .18rem; }
+  .word-input-wrap small { display: none; }
+  #word-input { padding: .34rem .45rem; font-size: .95rem; }
+  .keyboard { gap: .2rem; }
+  .key { min-height: 2.15rem; padding: .25rem 0; font-size: .86rem; }
+  .actions { gap: .32rem; }
+  .actions button { min-height: 2.2rem; padding: .32rem .3rem; font-size: .82rem; }
+  .solution-box { margin-top: .4rem; padding: .4rem .55rem; }
+  .sol-slot { width: 1.85rem; height: 2rem; font-size: .9rem; }
 }
 
 /* Kurzes Querformat auf Smartphones */
 @media (max-height: 500px) and (orientation: landscape) {
-  .site-header p, .hud { display: none; }
-  .site-header { padding: .25rem 0; }
-  .board-scroll { max-height: 62dvh; }
+  .site-header p, .site-header h1, .hud, .message { display: none; }
+  .site-header { padding: .2rem 0 .1rem; }
+  .controls-top { margin: .15rem 0 .3rem; }
+  .board-scroll { max-height: calc(100dvh - 155px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

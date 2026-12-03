@@ -590,12 +590,26 @@
     table.replaceChildren();
     const tableStyle = getComputedStyle(table);
     const gap = Number.parseFloat(tableStyle.columnGap) || 3;
+    const vh = window.innerHeight || 800;
     const maxCardW = window.innerWidth >= 1920 ? 102 : 84;
+    const heightCappedW = vh <= 820 ? Math.max(38, Math.floor(vh * 0.148 * 0.72)) : maxCardW;
     const columnWidth = Math.max(26, (table.clientWidth - gap * 7) / 8);
-    const cardWidth = Math.min(maxCardW, columnWidth);
+    const cardWidth = Math.min(maxCardW, heightCappedW, columnWidth);
     const cardHeight = cardWidth / 0.72;
-    const cardStep = Math.max(20, Math.min(40, cardHeight * 0.36));
-    let maximumBottom = cardHeight + 24;
+    const gameTableEl = table.closest('.game-table');
+    if (gameTableEl) gameTableEl.style.setProperty('--card-w', `${Math.round(cardWidth)}px`);
+
+    const topPilesEl = gameTableEl && gameTableEl.querySelector('.top-piles');
+    const topPilesH = topPilesEl ? Math.max(cardHeight + 14, topPilesEl.getBoundingClientRect().height) : cardHeight + 22;
+    const tableOffset = gameTableEl ? Math.min(gameTableEl.offsetTop, Math.round(vh * 0.34)) : 155;
+    const controlsReserve = vh <= 820 ? 56 : 70;
+    const maxFitInView = vh - tableOffset - topPilesH - controlsReserve - 24;
+    const maxFitInTable = vh - topPilesH - 36;
+    const targetColHeight = Math.max(cardHeight + 65, Math.min(maxFitInTable, Math.max(maxFitInView, Math.round(vh * 0.42))));
+
+    const baseCardStep = Math.max(18, Math.min(36, cardHeight * 0.34));
+    const minCardStep = Math.max(15, Math.min(21, cardHeight * 0.195));
+    let maximumBottom = cardHeight + 20;
     const wrappers = [];
 
     state.tableau.forEach((column, columnIndex) => {
@@ -619,9 +633,13 @@
           acceptOnTableau(columnIndex);
         }
       });
+      const stepBudget = Math.max(0, targetColHeight - cardHeight - 10);
+      const colStep = column.length > 1
+        ? Math.max(minCardStep, Math.min(baseCardStep, stepBudget / (column.length - 1)))
+        : baseCardStep;
       column.forEach((id, cardIndex) => {
         const button = cardButton(id);
-        button.style.top = `${cardIndex * cardStep}px`;
+        button.style.top = `${cardIndex * colStep}px`;
         button.style.height = `${cardHeight}px`;
         if (state.selected && state.selected.zone === 'tableau' && state.selected.index === columnIndex && cardIndex >= state.selected.cardIndex) {
           button.classList.add('selected');
@@ -633,7 +651,7 @@
         button.addEventListener('dblclick', event => { event.stopPropagation(); doubleClick(id); });
         wrapper.append(button);
       });
-      const bottom = column.length ? (column.length - 1) * cardStep + cardHeight + 12 : cardHeight + 12;
+      const bottom = column.length ? (column.length - 1) * colStep + cardHeight + 10 : cardHeight + 10;
       maximumBottom = Math.max(maximumBottom, bottom);
       wrappers.push(wrapper);
       table.append(wrapper);

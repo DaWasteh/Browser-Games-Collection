@@ -360,6 +360,7 @@
     zoomIndex = Math.max(0, Math.min(ZOOM_LEVELS.length - 1, index));
     const zoom = ZOOM_LEVELS[zoomIndex];
     ui.board.style.width = `${Math.round(zoom * 100)}%`;
+    if (ui.boardShell) ui.boardShell.dataset.zoomed = zoom > 1 ? 'true' : 'false';
     ui.zoomValue.value = `${Math.round(zoom * 100)} %`;
     ui.zoomValue.textContent = ui.zoomValue.value;
     ui.zoomOut.disabled = zoomIndex === 0;

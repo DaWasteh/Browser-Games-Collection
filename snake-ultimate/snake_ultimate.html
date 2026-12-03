@@ -656,10 +656,55 @@
             .dpad-center { width: 44px; height: 44px; }
         }
 
-        /* ===== RESPONSIVE: TABLET (601–1024px) ===== */
-        @media (min-width: 601px) and (max-width: 1024px) {
+        /* ===== RESPONSIVE: TABLET & KOMPAKTE QUERFORMATE (601–1280px oder Höhe ≤820px) ===== */
+        @media (min-width: 601px) and (max-width: 1280px), (max-height: 820px) and (min-width: 601px) {
+            .top-bar { padding: 6px 14px; gap: 6px; }
+            .top-bar h1 { font-size: clamp(14px, 2.2vw, 20px); }
+            .volume-controls { display: none !important; }
+            .overlay-mobile-settings { display: flex; }
+            .game-wrapper { padding: 6px 14px 8px; }
+            .score-board { margin-bottom: 5px; align-items: center; }
+            .score-text { font-size: clamp(16px, 2.5vw, 26px); }
+            .touch-pause-btn { min-height: 36px; padding: 5px 12px; font-size: 13px; }
             .game-container {
-                width: min(calc(100vw - 40px), calc((100dvh - 85px - 55px) * 4 / 3));
+                width: min(calc(100vw - 28px), calc((100dvh - 118px) * 4 / 3));
+            }
+            .overlay {
+                position: fixed;
+                inset: 0;
+                border-radius: 0;
+                overflow-y: auto;
+                justify-content: safe center;
+                padding: 12px 16px 16px;
+            }
+            .overlay h2 { font-size: clamp(20px, 3.2vw, 34px); margin-bottom: 8px; }
+            .mode-toggle { margin-bottom: 8px; }
+            .menu-grids { gap: 12px; margin-bottom: 6px; }
+            .diff-buttons, .addon-buttons { gap: 5px; }
+            button.action-btn { padding: 6px 10px; font-size: 13px; }
+            #startGameBtn { margin-top: 6px; padding: 9px 18px; font-size: 14px; }
+            .legend { margin-top: 5px; font-size: 11px; }
+        }
+        @media (min-width: 601px) and (max-height: 820px) and (orientation: landscape) {
+            body.touch-playing .game-container {
+                width: min(calc(100vw - 215px), calc((100dvh - 115px) * 4 / 3));
+            }
+            body.touch-playing #dpad-wrapper.visible {
+                display: flex;
+                position: fixed;
+                right: 12px;
+                bottom: 14px;
+                z-index: 50;
+                background: rgba(0, 0, 0, 0.42);
+                border-radius: 14px;
+                padding: 6px;
+            }
+            body.touch-playing #dpad-wrapper.visible .dpad-btn { width: 50px; height: 50px; font-size: 18px; }
+            body.touch-playing #dpad-wrapper.visible .dpad-center { width: 50px; height: 50px; }
+        }
+        @media (min-width: 601px) and (max-width: 1024px) and (orientation: portrait) {
+            body.touch-playing .game-container {
+                width: min(calc(100vw - 32px), calc((100dvh - 305px) * 4 / 3));
             }
             @media (pointer: coarse) {
                 #dpad-wrapper.visible { display: flex; }

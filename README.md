@@ -50,7 +50,8 @@ git clone https://github.com/DaWasteh/Browser-Games-Collection.git
 
 Die browserbasierten Smoke-Tests benötigen **Node.js 22 oder neuer** sowie eine lokale
 Installation von Chrome, Edge oder Chromium. Gemeinsam prüfen sie alle 20 Spiele in
-zehn Phone-, Landscape-, Tablet-, Desktop-, Widescreen- und Ultrawide-Viewports (DPR 1–3): Boot,
+vierzehn Phone-, Landscape-, Tablet- (inkl. 1024×640-Querformat), Desktop-, Widescreen- und
+Ultrawide-Viewports (DPR 1–3): Boot,
 Laufzeitfehler, Navigation, Overflow, Kontrast, Zielgrößen, Tastatur-/Touch-Bedienung,
 Dialogfokus, Persistenz und kritische Zustandswechsel. Zusätzliche Logiktests stressen
 Generatoren über tausende Seeds, lösbare Deals, Unicode, Rennbedingungen,
@@ -79,6 +80,49 @@ Gloamdeep bringt zusätzlich eigene Browser-Tests mit: `node gloamdeep/tests/smo
 (21 Schritte mit echten Tastatur-/Mausereignissen durch Dorf, Händler, Truhe, Kampf, zehn
 Etagen und Wächter) und `node gloamdeep/tests/soak.mjs` (Bot kämpft beschleunigt durch
 20 Etagen inklusive aller vier Wächter).
+
+## ✨ Neu in v2.8
+
+### Mobile- & Tablet-Feinschliff für alle 20 Spiele (nichts mehr abgeschnitten!)
+
+- **Dynamische Kartenstapel in allen Solitär-Spielen (*Panndike*, *Panda Spider*, *PandaCell*):**
+  Lange Kartenspalten (z. B. 12–17 Karten im Tableau) komprimieren ihren vertikalen Versatz
+  spaltenweise und skalieren die Kartenhöhe an die Viewport-Höhe, sodass sowohl obere
+  Ablagen/Fundamente als auch die unterste Karte gleichzeitig im Tablet-Querformat sichtbar
+  und gut antippbar bleiben.
+- **Kompaktes Tablet-Querformat & Mobile-Chrome across-the-board:** Gemeinsame Shell-Toolbar
+  (`shared/game-shell.css`), Kopfzeilen, HUDs und Aktionsleisten rücken auf kompakten
+  Bildschirmhöhen (`≤ 820 px`, typisch für Android-Tablets & iPads im Querformat) enger
+  zusammen, ohne Touch-Ziele unter 44 px zu drücken.
+- **Pahjong & Pandataire sofort voll im Bild:** In *Pahjong* wandert die Kurzanleitung unter
+  das Spielfeld und die 144-Stein-Schildkröte passt sich im 100-%-Modus dynamisch der
+  Viewport-Höhe an; in *Pandataire* skalieren *TriPeaks*, *Golf* und *Pyramid* proportional
+  mit, damit Tableau, Talon und Buttons auf einem Bildschirm bleiben.
+- **Puzzle- & Wortspiele ohne Abschneiden:**
+  - **Pandakreuzwort:** Gitter, aktiver Hinweis, Wortfeld, QWERTZ-Bildschirmtastatur und alle
+    Aktions-Buttons passen auf Tablets im Querformat gleichzeitig ins Bild.
+  - **Pandadoku:** Kompaktes Tablet-Layout hält alle 9×9 Felder und das gesamte Tastenfeld
+    inkl. ungekürztem *Wiederherstellen*-Button sichtbar.
+  - **Texttl:** Alle 6 Ratezeilen plus komplette 3-reihige deutsche Tastatur bleiben auf
+    Tablets und Smartphones ohne Scrollen erreichbar.
+  - **Des Pandas Juwelen & Panda: Jäger der Blasen:** Das komplette 8×8-Feld bzw. das
+    Blasenfeld samt Panda-Werfer und Vorschau bleiben auf Tablets (Hoch- und Querformat) und
+    Smartphones vollständig sichtbar.
+  - **Minenräumkommando Foxtrott:** Dynamische Zellgrößenanpassung (`fitCellSize`) sorgt dafür,
+    dass *Rekrut*- und *Feldwebel*-Felder auf Tablets ohne Scrollbalken ins Bild passen; der
+    Ton-Schalter überlappt auf Smartphones nicht mehr den Titel.
+- **Arcade, Story & Sandbox:**
+  - **Tetris:** Reservierter Platz für die Touch-Leiste im Tablet-Querformat (keine abgeschnittenen
+    Tasten mehr); Ton-Schalter auf Hochformat-Handys nach unten rechts verlegt, damit die
+    *Nächstes*-Vorschau frei bleibt.
+  - **Snake Ultimate:** Kompakte Tablet-Kopfzeile, vollständiges Startmenü ohne abgeschnittenen
+    Start-Button und seitlich neben dem Spielfeld platziertes Touch-Steuerkreuz im Querformat.
+  - **Pong, Gloamdeep, Maulkorbraupen, Panda Lemmings, Game of Life & Sand Game:**
+    Abgerundete `100dvh`-Höhenanpassungen, ungeschnittene Gloamdeep-XP-Leiste und kompakte
+    Tablet-Kopfzeilen.
+- **Neue automatisierte Tablet-Tests:** Beide Browser-Smoke-Suites prüfen jetzt zusätzlich den
+  Tablet-Querformat-Viewport **1024×640** sowie einen **17-Karten-Stapel-Stresstest** in
+  *Panndike*.
 
 ## ✨ Neu in v2.7
 

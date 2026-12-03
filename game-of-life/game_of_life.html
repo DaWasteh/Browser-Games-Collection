@@ -34,10 +34,14 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;curso
 body.touch-active .hint{display:none}
 .fullscreen .panel{padding:7px 10px}
 .fullscreen .title span{display:none}
-@media (max-width:1050px){
-  .top{align-items:flex-start}
-  .controls{gap:6px}
-  .title h1{font-size:16px}
+@media (max-width:1050px), (max-height:760px){
+  .panel{padding:6px 10px}
+  .title span{display:none}
+  .top{align-items:flex-start;gap:6px}
+  .controls{gap:5px}
+  button,select{padding:4px 8px;font-size:12px}
+  .title h1{font-size:15px}
+  .stats{margin-top:4px;gap:8px;font-size:11px}
 }
 @media (max-width:760px), (max-height:500px){
   .panel{padding:7px 10px}

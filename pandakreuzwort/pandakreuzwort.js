@@ -265,7 +265,8 @@
         cellMap = {};
         boardEl.style.gridTemplateColumns = 'repeat(' + puzzle.cols + ', 1fr)';
         boardEl.style.gridTemplateRows = 'repeat(' + puzzle.rows + ', 1fr)';
-        boardEl.style.minWidth = Math.max(0, puzzle.cols * 30 + (puzzle.cols - 1) * 2 + 4) + 'px';
+        var minCellPx = window.innerWidth <= 440 ? 30 : (window.innerHeight <= 760 ? 25 : 28);
+        boardEl.style.minWidth = Math.max(0, puzzle.cols * minCellPx + (puzzle.cols - 1) * 2 + 4) + 'px';
         boardEl.setAttribute('aria-rowcount', String(puzzle.rows));
         boardEl.setAttribute('aria-colcount', String(puzzle.cols));
         for (var r = 0; r < puzzle.rows; r++) {

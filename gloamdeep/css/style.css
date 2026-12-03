@@ -234,11 +234,11 @@ a.btn { display: inline-block; text-align: center; text-decoration: none; }
 #prompt.show { opacity: 1; }
 
 #actionbar {
-  position: absolute; left: 50%; bottom: 0.5em; transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: max(0.7em, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto; align-items: end; column-gap: 0.7em; row-gap: 0.35em;
 }
 #xpbar {
-  grid-column: 1 / span 3; position: relative; height: 0.7em; background: rgba(10, 8, 16, 0.85);
+  grid-column: 1 / span 3; position: relative; height: 1.05em; background: rgba(10, 8, 16, 0.88);
   border: 1px solid #3a2e44; border-radius: 1em; overflow: hidden;
 }
 #xpbar .fill { height: 100%; width: 0; background: linear-gradient(90deg, #5a3ab0, #b89aff); transition: width 0.25s; box-shadow: 0 0 6px #8a6aff; }

@@ -250,16 +250,37 @@ html[data-game-style] [role="dialog"]:not([hidden]) > :is(.modal, .overlay-card,
   .game-fx-shake { animation: none; }
 }
 
+@media (max-height: 780px) and (min-width: 601px) {
+  .game-toolbar {
+    margin-bottom: .3rem;
+    gap: .5rem;
+  }
+  .game-toolbar .back-link,
+  .game-toolbar .back,
+  .game-style-control,
+  .game-sound-toggle {
+    min-height: 2.3rem;
+    padding-block: .25rem;
+    font-size: .82rem;
+  }
+  .game-style-control select {
+    min-height: 1.8rem;
+    padding: .15rem .3rem;
+  }
+}
+
 @media (max-width: 600px) {
   .game-toolbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: stretch;
+    margin-bottom: .35rem;
+    gap: .4rem;
   }
   .game-toolbar .back-link,
   .game-toolbar .back,
   .game-style-control,
-  .game-sound-toggle { min-height: 3rem; }
+  .game-sound-toggle { min-height: 2.55rem; padding-block: .28rem; }
   .game-toolbar .back-link,
   .game-toolbar .back { justify-content: center; min-width: 0; font-size: .84rem; padding-inline: .5rem; line-height: 1.15; text-align: center; }
   .game-toolbar:has(> .game-toolbar-controls:only-child) { grid-template-columns: 1fr; justify-items: center; }

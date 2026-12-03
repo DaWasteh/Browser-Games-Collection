@@ -155,16 +155,18 @@ footer {
 }
 
 .tableau {
+  --tableau-h: clamp(205px, 37vw, 415px);
   position: relative;
-  width: min(940px, 100%);
-  height: clamp(205px, 37vw, 415px);
+  width: min(940px, 100%, calc(var(--tableau-h) * 2.35));
+  height: var(--tableau-h);
   margin-inline: auto;
 }
 
 .tableau[data-mode="golf"],
 .tableau[data-mode="pyramid"] {
-  width: min(780px, 100%);
-  height: clamp(255px, 44vw, 445px);
+  --tableau-h: clamp(255px, 44vw, 445px);
+  width: min(780px, 100%, calc(var(--tableau-h) * 1.75));
+  height: var(--tableau-h);
 }
 
 /* Karten werden vom gemeinsamen Kartenmodul (shared/card-deck.css) gezeichnet;
@@ -404,50 +406,192 @@ footer {
     width: calc(100% - .75rem);
   }
 
+  .site-header {
+    padding: .4rem 0 .2rem;
+  }
+
+  .site-header h1 {
+    margin-top: .15rem;
+    font-size: clamp(1.3rem, 6vw, 1.8rem);
+  }
+
+  .site-header p {
+    display: none;
+  }
+
+  .mode-picker {
+    margin: .3rem 0 .2rem;
+  }
+
   .mode-btn {
-    min-width: 76px;
-    padding: .45rem .7rem;
+    min-width: 72px;
+    min-height: 38px;
+    padding: .35rem .65rem;
+    font-size: .88rem;
   }
 
   .hud {
-    gap: .35rem .55rem;
-    padding: .5rem .4rem;
+    gap: .3rem .5rem;
+    padding: .38rem .4rem;
+    margin: .3rem 0;
   }
 
   .hud div {
-    min-width: 3.4rem;
+    min-width: 3.1rem;
   }
 
   .hud strong {
-    font-size: 1.02rem;
+    font-size: .96rem;
+  }
+
+  .message {
+    margin: .3rem 0;
+    font-size: .88rem;
   }
 
   .table-area {
-    padding: .45rem .3rem .65rem;
+    padding: .4rem .3rem .55rem;
   }
 
   .tableau {
-    height: clamp(195px, 56vw, 290px);
+    --tableau-h: clamp(180px, min(56vw, calc(100dvh - 385px)), 290px);
   }
 
   .tableau[data-mode="golf"],
   .tableau[data-mode="pyramid"] {
-    height: clamp(235px, 72vw, 355px);
+    --tableau-h: clamp(210px, min(72vw, calc(100dvh - 375px)), 355px);
   }
 
   .piles {
     gap: 1rem;
+    margin-top: .45rem;
+  }
+
+  .pile {
+    width: clamp(50px, 14vw, 72px);
+  }
+
+  .controls {
+    margin: .5rem 0;
+    gap: .45rem;
+  }
+}
+
+/* Tablets im Querformat und kompakte Bildschirmhöhen: gesamtes Spielfeld + Ablage + Buttons sichtbar */
+@media (max-height: 820px) and (min-width: 561px) {
+  .site-header {
+    padding: .35rem 0 .15rem;
+  }
+
+  .site-header h1 {
+    margin-top: .1rem;
+    font-size: clamp(1.2rem, 2.5vw, 1.65rem);
+  }
+
+  .site-header p {
+    display: none;
+  }
+
+  .mode-picker {
+    margin: .22rem 0 .18rem;
+  }
+
+  .mode-btn {
+    min-height: 36px;
+    padding: .28rem .75rem;
+    font-size: .86rem;
+  }
+
+  .hud {
+    padding: .3rem .65rem;
+    margin: .25rem 0;
+    gap: clamp(.45rem, 1.8vw, 1.4rem);
+  }
+
+  .hud span {
+    font-size: .64rem;
+  }
+
+  .hud strong {
+    font-size: .98rem;
+  }
+
+  .message {
+    margin: .22rem 0;
+    font-size: .86rem;
+    min-height: 1.3em;
+  }
+
+  .table-area {
+    padding: .42rem .65rem .5rem;
+  }
+
+  .tableau {
+    --tableau-h: clamp(170px, calc(100dvh - 350px), 355px);
+  }
+
+  .tableau[data-mode="golf"],
+  .tableau[data-mode="pyramid"] {
+    --tableau-h: clamp(180px, calc(100dvh - 340px), 380px);
+  }
+
+  .piles {
+    margin-top: .4rem;
+    gap: 1.25rem;
+  }
+
+  .pile-wrap h2 {
+    font-size: .68rem;
+    margin-bottom: .16rem;
+  }
+
+  .pile {
+    width: clamp(48px, 10.5dvh, 76px);
+  }
+
+  .controls {
+    margin: .45rem 0;
+    gap: .45rem;
+  }
+
+  .controls button {
+    min-height: 2.3rem;
+    padding: .35rem .78rem;
+    font-size: .86rem;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .site-header h1 {
+    display: none;
+  }
+
+  .message {
+    display: none;
+  }
+
+  .tableau {
+    --tableau-h: clamp(140px, calc(100dvh - 225px), 250px);
+  }
+
+  .tableau[data-mode="golf"],
+  .tableau[data-mode="pyramid"] {
+    --tableau-h: clamp(148px, calc(100dvh - 220px), 265px);
+  }
+
+  .pile {
+    width: clamp(40px, 12dvh, 58px);
   }
 }
 
 @media (min-width: 1200px) and (max-height: 820px) {
   .tableau {
-    height: clamp(290px, 44vh, 365px);
+    --tableau-h: clamp(235px, calc(100dvh - 315px), 365px);
   }
 
   .tableau[data-mode="golf"],
   .tableau[data-mode="pyramid"] {
-    height: clamp(320px, 48vh, 395px);
+    --tableau-h: clamp(255px, calc(100dvh - 305px), 395px);
   }
 }
 

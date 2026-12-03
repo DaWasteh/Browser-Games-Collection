@@ -317,8 +317,29 @@
     }
 
     // --- Board-Rendering ---
+    function fitCellSize() {
+        if (!state.config || !boardEl) return;
+        var cols = state.config.cols;
+        var rows = state.config.rows;
+        var vw = window.innerWidth || 1024;
+        var vh = window.innerHeight || 768;
+        var hudEl = document.querySelector('.hud');
+        var headerEl = document.querySelector('.app-header');
+        var topUsed = (headerEl ? headerEl.getBoundingClientRect().height : 50) +
+                      (hudEl ? hudEl.getBoundingClientRect().height : 70) + 75;
+        var availW = Math.max(220, vw - 36);
+        var availH = Math.max(200, vh - topUsed);
+        var maxByW = Math.floor((availW - (cols - 1) * 2 - 16) / cols);
+        var maxByH = Math.floor((availH - (rows - 1) * 2 - 16) / rows);
+        var cap = vw >= 1800 ? 38 : 34;
+        var floor = vw <= 480 ? 22 : 24;
+        var size = Math.max(floor, Math.min(cap, maxByW, maxByH));
+        boardEl.style.setProperty('--cell-size', size + 'px');
+    }
+
     function buildBoardDom() {
         boardEl.textContent = '';
+        fitCellSize();
         boardEl.style.gridTemplateColumns = 'repeat(' + state.config.cols + ', var(--cell-size))';
         var grid = state.board.grid;
         for (var r = 0; r < state.board.rows; r++) {
@@ -887,6 +908,7 @@
     });
     window.addEventListener('pagehide', pauseTimer);
     window.addEventListener('pageshow', resumeTimer);
+    window.addEventListener('resize', fitCellSize);
 
     // --- Initialisierung ---
     soundEnabled = lsGet('sound') !== 'off';

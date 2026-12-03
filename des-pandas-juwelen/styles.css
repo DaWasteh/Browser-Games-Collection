@@ -572,9 +572,38 @@ html[data-game-style="contrast"] .gem { filter: drop-shadow(0 0 2px #fff); }
   .site-header, main, footer { width: min(1160px, calc(100% - 2rem)); }
   .game-layout { grid-template-columns: minmax(0, min(620px, 68dvh)) minmax(250px, 310px); gap: 1.35rem; }
 }
+/* Tablets im Querformat und kompakte Bildschirmhöhen: 8x8 Feld + Schatzbeutel + Buttons komplett im Bild */
+@media (max-height: 820px) and (min-width: 561px) {
+  .site-header, main, footer { width: min(1040px, calc(100% - 1.1rem)); }
+  .site-header { padding: .3rem 0 .15rem; }
+  .title-row { gap: .5rem; }
+  .panda-mark { width: 2.2rem; font-size: 1.25rem; }
+  .site-header h1 { font-size: clamp(1.2rem, 2.4vw, 1.65rem); }
+  .site-header p { display: none; }
+  .hud { margin-top: .25rem; padding: .3rem .45rem; gap: .3rem; }
+  .hud span { font-size: .6rem; }
+  .hud strong { font-size: .96rem; }
+  .goal-track { height: .32rem; }
+  .message { margin: .22rem 0; font-size: .85rem; min-height: 1.25em; }
+  .game-layout { grid-template-columns: minmax(0, min(520px, calc(100dvh - 185px))) minmax(225px, 275px); gap: .7rem; }
+  .board-card { padding: .38rem; border-radius: .95rem; }
+  .board { padding: .32rem; }
+  .control-card { padding: .6rem; border-radius: .95rem; }
+  .paw-panel, .treasure-bag { padding: .5rem .55rem; }
+  .treasure-bag { margin-top: .45rem; }
+  .treasure-bag > p, .paw-panel > p { display: none; }
+  .controls { margin-top: .4rem; gap: .35rem; }
+  .controls button { min-height: 2.75rem; padding: .32rem .35rem; font-size: .84rem; }
+  .special-legend { display: none; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .title-row, .message { display: none; }
+  .game-layout { grid-template-columns: minmax(0, min(330px, calc(100dvh - 115px))) minmax(215px, 260px); gap: .55rem; }
+}
 @media (max-width: 780px) {
   .game-layout { width: 100%; grid-template-columns: minmax(0, 1fr); }
-  .control-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; width: 100%; }
+  .board-card { max-width: min(100%, calc(100dvh - 280px)); margin-inline: auto; }
+  .control-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .65rem; width: 100%; padding: .65rem; }
   .treasure-bag { margin-top: 0; }
   .controls { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); margin-top: 0; }
   .controls #new-btn { grid-column: auto; }
@@ -583,16 +612,21 @@ html[data-game-style="contrast"] .gem { filter: drop-shadow(0 0 2px #fff); }
   .legend-item { margin-top: 0; }
 }
 @media (max-width: 560px) {
-  .site-header, main, footer { width: min(100% - 1rem, 1040px); }
-  .title-row { align-items: flex-start; gap: .55rem; }
-  .panda-mark { width: 2.7rem; font-size: 1.55rem; }
-  .site-header p { font-size: .84rem; }
-  .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .board-card { padding: .35rem; }
-  .board { padding: .3rem; }
-  .control-card { grid-template-columns: 1fr; padding: .75rem; }
+  .site-header, main, footer { width: min(100% - .75rem, 1040px); }
+  .site-header { padding: .35rem 0 .2rem; }
+  .title-row { align-items: center; gap: .5rem; }
+  .panda-mark { width: 2.25rem; font-size: 1.3rem; }
+  .site-header h1 { font-size: clamp(1.3rem, 6vw, 1.75rem); }
+  .site-header p { display: none; }
+  .hud { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: .25rem; padding: .32rem .3rem; gap: .2rem; }
+  .hud span { font-size: .56rem; }
+  .hud strong { font-size: .88rem; }
+  .message { margin: .25rem 0; font-size: .84rem; }
+  .board-card { padding: .28rem; max-width: min(100%, calc(100dvh - 245px)); }
+  .board { padding: .24rem; }
+  .control-card { grid-template-columns: 1fr; padding: .5rem; gap: .45rem; }
   .controls { grid-column: auto; }
-  .controls button { min-width: 0; padding-inline: .2rem; font-size: .82rem; }
+  .controls button { min-width: 0; padding-inline: .2rem; font-size: .82rem; min-height: 2.75rem; }
   .special-legend { grid-column: auto; grid-template-columns: 1fr; }
   .special-legend h2, .special-legend .legend-note { grid-column: auto; }
   .rules-grid { grid-template-columns: 1fr; gap: .35rem; }

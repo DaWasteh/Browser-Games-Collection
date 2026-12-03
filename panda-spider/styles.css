@@ -298,8 +298,7 @@ summary:focus-visible,
   display: block;
   position: absolute;
   left: 50%;
-  width: calc(100% - 2px);
-  max-width: 96px;
+  width: min(calc(100% - 2px), var(--card-w, 96px));
   transform: translateX(-50%);
 }
 
@@ -430,63 +429,184 @@ footer {
     width: calc(100% - .6rem);
   }
 
+  .site-header {
+    padding: .4rem 0 .25rem;
+  }
+
   .brand {
-    margin-top: .5rem;
-    gap: .55rem;
+    margin-top: .2rem;
+    gap: .5rem;
   }
 
   .brand-mark {
-    width: 2.5rem;
-    height: 2.5rem;
-    font-size: 1.35rem;
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 1.2rem;
+  }
+
+  .subtitle {
+    display: none;
   }
 
   .intro {
-    padding: .6rem .7rem;
+    padding: .42rem .55rem;
+  }
+
+  .controls {
+    gap: .35rem;
+  }
+
+  select,
+  .button,
+  .stock-button {
+    min-height: 2.35rem;
+    padding: .32rem .55rem;
+    font-size: .84rem;
   }
 
   .stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .35rem;
+    gap: .3rem;
+    margin: .4rem 0;
   }
 
   .stats > div {
-    padding: .4rem .45rem;
-    min-height: 2.9rem;
+    padding: .3rem .4rem;
+    min-height: 2.5rem;
   }
 
   .stats strong {
-    font-size: .98rem;
+    font-size: .92rem;
   }
 
   .tableau-area {
-    padding: .45rem .25rem .6rem;
+    padding: .4rem .22rem .55rem;
     border-radius: .85rem;
+  }
+
+  .stock-row {
+    margin-bottom: .45rem;
+    padding-bottom: .45rem;
   }
 
   .tableau {
     gap: 2px;
-    min-height: 20rem;
+    min-height: 16rem;
   }
 
   .column {
-    padding: .2rem 0;
+    padding: .18rem 0;
     border-width: 1px;
     border-radius: .4rem;
-    min-height: 19rem;
+    min-height: 15rem;
   }
 
   .column-label {
-    font-size: .62rem;
-    margin-bottom: .25rem;
+    font-size: .6rem;
+    margin-bottom: .2rem;
   }
 
   .card {
-    width: 100%;
+    width: min(100%, var(--card-w, 96px));
   }
 
   .rules-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Tablets im Querformat und kompakte Bildschirmhöhen */
+@media (max-height: 820px) and (min-width: 641px) {
+  .site-header,
+  .game-shell,
+  footer {
+    width: min(1320px, calc(100% - 1rem));
+  }
+
+  .site-header {
+    padding: .35rem 0 .2rem;
+  }
+
+  .brand {
+    margin-top: .15rem;
+    gap: .55rem;
+  }
+
+  .brand-mark {
+    width: 2.15rem;
+    height: 2.15rem;
+    font-size: 1.15rem;
+  }
+
+  h1 {
+    font-size: clamp(1.2rem, 2.3vw, 1.65rem);
+  }
+
+  .subtitle {
+    display: none;
+  }
+
+  .intro {
+    padding: .38rem .65rem;
+    border-radius: .75rem;
+  }
+
+  select,
+  .button,
+  .stock-button {
+    min-height: 2.25rem;
+    padding: .28rem .65rem;
+    font-size: .84rem;
+  }
+
+  .stats {
+    gap: .38rem;
+    margin: .38rem 0;
+  }
+
+  .stats > div {
+    min-height: 2.45rem;
+    padding: .28rem .55rem;
+  }
+
+  .stats span {
+    font-size: .64rem;
+  }
+
+  .stats strong {
+    font-size: .96rem;
+  }
+
+  .stats .message {
+    font-size: .8rem;
+  }
+
+  .tableau-area {
+    padding: .42rem .55rem .5rem;
+    border-radius: .85rem;
+  }
+
+  .stock-row {
+    margin-bottom: .42rem;
+    padding-bottom: .42rem;
+  }
+
+  .tableau {
+    min-height: 15rem;
+  }
+
+  .column {
+    min-height: 14rem;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .brand {
+    display: none;
+  }
+
+  .stats .message {
+    display: none;
   }
 }
 

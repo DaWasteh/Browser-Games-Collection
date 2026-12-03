@@ -457,11 +457,14 @@
             100% { transform: translate(-50%, -50%) scale(1); }
         }
 
-        /* Kompakte Darstellung bei 16:10 / 768p / 800p */
+        /* Kompakte Darstellung bei 16:10 / 768p / 800p / Tablets im Querformat */
         @media (max-height: 820px) and (min-width: 701px) {
             body { padding: 8px 12px; }
             #game-wrapper { gap: 16px; align-items: center; }
             #game-board { max-height: calc(100dvh - 24px); }
+            body.touch-active #game-board { max-height: calc(100dvh - 88px); }
+            body.touch-active #board-column { gap: 6px; }
+            body.touch-active .touch-btn { min-height: 44px; padding: 6px 4px; font-size: 17px; }
             #sidebar { gap: 7px; width: 210px; }
             .panel { padding: 8px 11px; }
             .panel h2 { font-size: 10px; margin-bottom: 3px; }
@@ -474,13 +477,14 @@
 
         /* Kurze Landscape-Handys (z.B. 812×375) */
         @media (max-height: 480px) and (orientation: landscape) {
-            body { padding: 6px 10px; justify-content: flex-start; }
+            body { padding: 6px 10px; justify-content: center; }
             #game-wrapper { flex-direction: row; align-items: center; gap: 12px; }
             #game-board { max-height: calc(100dvh - 16px); width: auto; }
+            body.touch-active #game-board { max-height: calc(100dvh - 68px); }
             #sidebar { width: 185px; gap: 6px; }
             .controls { display: none; }
-            #touch-controls { grid-template-columns: repeat(3, 1fr); max-width: 185px; }
-            .touch-btn { min-height: 38px; font-size: 16px; }
+            #touch-controls { grid-template-columns: repeat(6, 1fr); max-width: 280px; gap: 4px; }
+            .touch-btn { min-height: 36px; padding: 4px 2px; font-size: 15px; }
             #menu-overlay h1 { font-size: 34px; }
             #menu-overlay .subtitle { margin-bottom: 10px; font-size: 12px; }
             .difficulty-buttons { flex-direction: row; width: auto; flex-wrap: wrap; justify-content: center; }
@@ -528,9 +532,10 @@
                 font-size: 13px;
             }
             #sound-toggle {
-                top: 8px;
+                top: auto;
+                bottom: calc(8px + env(safe-area-inset-bottom, 0px));
                 right: 8px;
-                padding: 6px 9px;
+                padding: 6px 10px;
                 font-size: 15px;
             }
             body > .game-collection-link {
