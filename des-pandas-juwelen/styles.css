@@ -619,7 +619,8 @@ html[data-game-style="contrast"] .gem { filter: drop-shadow(0 0 2px #fff); }
   .site-header h1 { font-size: clamp(1.3rem, 6vw, 1.75rem); }
   .site-header p { display: none; }
   .hud { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: .25rem; padding: .32rem .3rem; gap: .2rem; }
-  .hud span { font-size: .56rem; }
+  .hud > div { overflow: hidden; }
+  .hud span { font-size: .56rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hud strong { font-size: .88rem; }
   .message { margin: .25rem 0; font-size: .84rem; }
   .board-card { padding: .28rem; max-width: min(100%, calc(100dvh - 245px)); }
@@ -632,6 +633,9 @@ html[data-game-style="contrast"] .gem { filter: drop-shadow(0 0 2px #fff); }
   .rules-grid { grid-template-columns: 1fr; gap: .35rem; }
   .special-tip { gap: .5rem; padding: .5rem .6rem; }
   .tip-visual { width: 2.4rem; }
+}
+@media (max-width: 380px) {
+  .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 340px) {
   .controls { grid-template-columns: 1fr 1fr; }
