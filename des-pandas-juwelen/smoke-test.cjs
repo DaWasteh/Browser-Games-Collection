@@ -367,6 +367,65 @@ for (let seed = 0; seed < 120; seed++) {
   }
 }
 
+// v2.9: Level-Reise (20 Kapitel-Level + Meister-Level 21+), Kristallfrost, Sterne, Truhen, Serien-Boni & Ränge.
+assert.equal(Logic.LEVELS.length, 20);
+assert.equal(Logic.CHAPTERS.length, 5);
+assert.ok(Logic.STAR_CHESTS.length >= 5);
+assert.ok(Logic.GARDEN_RANKS.length >= 5);
+assert.ok(Logic.TROPHIES.length >= 6);
+for (let id = 1; id <= 40; id++) {
+  const lv = Logic.getLevel(id);
+  assert.equal(lv.id, id);
+  assert.ok(lv.moves >= 20 && lv.moves <= 30, `Level ${id}: sinnvolle Zugzahl`);
+  assert.ok(lv.stars.length === 3 && lv.stars[0] < lv.stars[1] && lv.stars[1] < lv.stars[2], `Level ${id}: aufsteigende Stern-Schwellen`);
+  assert.ok(lv.goals.length >= 1, `Level ${id}: mindestens ein Ziel`);
+  const palette = Logic.GEM_TYPES.slice(0, lv.colorCount);
+  const frostSum = lv.frostPattern ? Logic.countFrost(Logic.createFrostGrid(lv.frostPattern)) : 0;
+  for (const goal of lv.goals) {
+    if (goal.type === 'frost') assert.equal(goal.target, frostSum, `Level ${id}: Frostziel passt exakt zum Muster`);
+    if (goal.type === 'collect') assert.ok(palette.includes(goal.color), `Level ${id}: Sammelfarbe ${goal.color} ist im Farbpool`);
+  }
+}
+
+// Frost-Mechanik: 1-lagiger und 2-lagiger Frost wird schrittweise abgetragen ohne Eingabe-Mutation.
+{
+  const frostBoard = Logic.createBoard({ random: Logic.seededRandom('frost-unit') });
+  const frostGrid = Logic.createFrostGrid('cross20');
+  const beforeFrostCount = Logic.countFrost(frostGrid);
+  assert.equal(beforeFrostCount, 20);
+  assert.equal(frostGrid[3][3], 2, 'Zentrum von cross20 hat Doppelfrost');
+  const hit1 = Logic.useBooster(frostBoard, 'hammer', { row: 3, col: 3 }, { random: Logic.seededRandom('f1'), frost: frostGrid });
+  assert.equal(hit1.valid, true);
+  assert.equal(frostGrid[3][3], 2, 'Eingabe-Frostgitter bleibt unverändert');
+  assert.ok(hit1.frostBroken >= 1);
+  assert.equal(hit1.frost[3][3], 1, 'Doppelfrost schrumpft auf einfachen Frost');
+  const hit2 = Logic.useBooster(hit1.board, 'hammer', { row: 3, col: 3 }, { random: Logic.seededRandom('f2'), frost: hit1.frost });
+  assert.equal(hit2.frost[3][3], 0, 'Zweiter Treffer bricht die verbleibende Frostschicht');
+}
+
+// Zielauswertung, Sterne, Serien-Boni, Truhen und Garten-Ränge.
+{
+  const lv3 = Logic.getLevel(3);
+  const partial = Logic.evaluateGoals(lv3, { collected: {}, specialsTriggered: 0 }, 4000, 5);
+  assert.equal(partial.allDone, false);
+  assert.equal(partial.items[0].current, 7);
+  const cleared = Logic.evaluateGoals(lv3, { collected: {}, specialsTriggered: 0 }, 9500, 0);
+  assert.equal(cleared.allDone, true);
+  assert.equal(Logic.computeStars(lv3, 4000, false), 0);
+  assert.equal(Logic.computeStars(lv3, 6000, true), 1);
+  assert.equal(Logic.computeStars(lv3, 9500, true), 2);
+  assert.equal(Logic.computeStars(lv3, 14000, true), 3);
+
+  const streakBoard = Logic.createBoard({ random: Logic.seededRandom('streak-test') });
+  const perk3 = Logic.applyStreakPerks(streakBoard, 3, Logic.seededRandom('streak-rng'));
+  assert.equal(perk3.startCharge, 3);
+  assert.equal(perk3.placed.length, 2);
+  assert.equal(Logic.getGardenRank(0).title, 'Bambus-Lehrling');
+  assert.equal(Logic.getGardenRank(50).title, 'Juwelen-Großmeister');
+  assert.equal(Logic.nextStarChest(6, []).ready, true);
+  assert.equal(Logic.nextStarChest(6, ['chest-6']).ready, false);
+}
+
 // Static page contract: standalone, accessible, animated, audible and collection-linked.
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
@@ -379,19 +438,27 @@ assert.match(html, /src="game\.js" defer/);
 assert.match(html, /id="board" class="board" role="grid"[^>]+aria-rowcount="8"[^>]+aria-colcount="8"/);
 assert.match(html, /aria-live="polite"/);
 assert.match(html, /role="dialog" aria-modal="true"/);
+assert.match(html, /id="level-modal"/);
+assert.match(html, /class="level-strip"/);
+assert.match(html, /id="result-stars"/);
+assert.match(html, /id="result-next-btn"/);
 assert.match(html, /Panda-Pfote/);
 assert.match(html, /id="board-effects" class="board-effects"/);
 assert.match(html, /id="level-banner" class="level-banner" hidden/);
 assert.doesNotMatch(html, /onclick=/);
 assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 assert.match(css, /min-height: 2\.75rem/);
+assert.match(css, /\.cell\.frost-1/);
+assert.match(css, /\.cell\.frost-2/);
 assert.match(html, /id="special-tip" class="special-tip" hidden/);
 assert.match(html, /class="treasure-bag"/);
 for (const booster of ['hammer', 'cross', 'color']) assert.match(html, new RegExp('class="bag-slot" data-booster="' + booster + '"'));
 assert.match(html, /class="gem gem-sapphire special-row"/, 'legend shows a real line jewel');
 assert.match(game, /des-pandas-juwelen-settings-v1/, 'settings key stays stable so saved high scores survive');
 assert.match(game, /Logic\.useBooster/);
-for (const animation of ['jewel-swap', 'jewel-reject', 'jewel-crack', 'jewel-merge', 'jewel-fall', 'jewel-enter', 'special-born', 'jewel-victory', 'jewel-shuffle-out', 'prism-glow', 'board-shake', 'hint-nudge', 'bomb-throb']) {
+assert.match(game, /Logic\.evaluateGoals/);
+assert.match(game, /Logic\.applyStreakPerks/);
+for (const animation of ['jewel-swap', 'jewel-reject', 'jewel-crack', 'jewel-merge', 'jewel-fall', 'jewel-enter', 'special-born', 'jewel-victory', 'jewel-shuffle-out', 'prism-glow', 'board-shake', 'hint-nudge', 'bomb-throb', 'star-pop', 'frost-crack']) {
   assert.match(css, new RegExp('@keyframes ' + animation), `${animation} animation exists`);
 }
 assert.match(game, /AudioContext \|\| window\.webkitAudioContext/);
@@ -412,4 +479,4 @@ for (const file of ['jewels-logic.js', 'game.js', 'styles.css', 'README.md']) {
 }
 assert.ok(fs.existsSync(path.join(__dirname, '..', 'index.html')), 'collection launcher exists');
 
-console.log('panda jewels smoke ok');
+console.log('panda jewels smoke ok (40 Level, Frost, Sterne, Truhen, Serien-Boni, Spezialsteine & Booster)');

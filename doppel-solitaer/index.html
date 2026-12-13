@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f1e8">
+  <title>Doppel-Solitär – 104 Karten</title>
+  <meta name="description" content="Doppel-Solitär (Doppel-Klondike) mit zwei Decks (104 Karten), 9 Spalten, 8 Fundamenten, Ein-Klick-Zug, Drag-and-Drop, Hinweisen und Tagesdeal.">
+  <script src="../shared/game-shell.js"></script>
+  <script src="../shared/game-scores.js"></script>
+  <script src="../shared/game-audio.js"></script>
+  <script src="../shared/game-fx.js"></script>
+  <script src="../shared/card-deck.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="../shared/game-shell.css">
+  <link rel="stylesheet" href="../shared/card-deck.css">
+  <script src="engine.js"></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="../index.html">← Spieleübersicht</a>
+    <div class="title-row">
+      <div>
+        <p class="eyebrow">DOPPEL-KLONDIKE · 104 KARTEN</p>
+        <h1>Doppel-Solitär</h1>
+      </div>
+      <span class="brand-mark" aria-hidden="true"><span>♠</span><span class="mark-red">♥</span></span>
+    </div>
+    <p>Zwei vollständige Kartendecks auf neun Spalten und acht Fundamenten – wahlweise mit Ziehen, Antippen oder bequemem Ein-Klick-Zug.</p>
+  </header>
+
+  <main>
+    <section class="scorebar" aria-label="Spielstand">
+      <div><span>Zeit</span><strong id="time">00:00</strong></div>
+      <div><span>Punkte</span><strong id="score">0</strong></div>
+      <div><span>Züge</span><strong id="moves">0</strong></div>
+      <div><span>Fundament</span><strong id="foundation-count">0 / 104</strong></div>
+      <div><span>Bestwert</span><strong id="hud-best">–</strong></div>
+      <div><span>Partie</span><strong id="deal-code">–</strong></div>
+      <div><span>Regel</span><strong id="draw-label">Zieh 1</strong></div>
+    </section>
+
+    <p id="message" class="message" role="status" aria-live="polite">Wähle eine offene Karte, ziehe sie ans Ziel oder decke vom Talon auf.</p>
+
+    <section class="actionbar" aria-label="Spielaktionen">
+      <label class="draw-control" for="draw-mode">
+        <span>Ziehmodus</span>
+        <select id="draw-mode" aria-describedby="draw-help">
+          <option value="1">1 Karte</option>
+          <option value="3">3 Karten</option>
+        </select>
+      </label>
+      <span id="draw-help" class="visually-hidden">Der Ziehmodus gilt für die gesamte Partie und kann nur vor dem ersten Zug geändert werden.</span>
+      <button id="one-click" type="button" aria-pressed="false" title="Wenn aktiv, bewegt ein einziger Klick jede passende Karte sofort ans beste Ziel">☝️ Ein-Klick</button>
+      <button id="undo" type="button">↶ Rückgängig</button>
+      <button id="hint" type="button">💡 Hinweis</button>
+      <button id="auto" type="button">⤴ Sichere Züge</button>
+      <button id="restart" type="button">↻ Partie neu</button>
+      <button id="new-game" type="button" class="primary">＋ Neue Partie</button>
+      <button id="daily" type="button">☀ Tagesdeal</button>
+    </section>
+
+    <section class="game-table" aria-label="Doppel-Solitär-Spielfeld" aria-describedby="board-help">
+      <p id="board-help" class="visually-hidden">Karten ziehen oder erst eine Karte und dann das Ziel antippen. Doppeltippen oder der Ein-Klick-Modus bewegt Karten automatisch ans beste freie Ziel.</p>
+      <div class="top-piles">
+        <div class="pile-group stock-group">
+          <h2>Talon</h2>
+          <button id="stock" class="pile stock" type="button" aria-label="Vom Talon ziehen">
+            <span id="stock-count" class="pile-count">59</span>
+          </button>
+        </div>
+        <div class="pile-group waste-group">
+          <h2>Ablage</h2>
+          <button id="waste" class="pile waste empty" type="button" aria-label="Ablage ist leer"></button>
+        </div>
+        <div class="pile-group foundation-group">
+          <h2>Fundamente <span id="completed-piles" class="pile-sub">(0 / 8)</span></h2>
+          <div id="foundations" class="foundations" aria-label="Acht Fundamente"></div>
+        </div>
+      </div>
+      <div id="tableau" class="tableau" role="group" aria-label="Neun Tableau-Spalten"></div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <div>
+        <p class="guide-kicker">KURZANLEITUNG</p>
+        <h2 id="guide-title">So spielst du</h2>
+      </div>
+      <ol>
+        <li><strong>Sortiere auf 9 Spalten</strong><span>Absteigend und abwechselnd rot/schwarz. Jede Karte existiert zweimal. Auf leere Spalten passt nur ein König.</span></li>
+        <li><strong>Bequem bewegen</strong><span>Ziehe Karten per Maus/Finger, tippe Karte &amp; Ziel an, mache einen Doppelklick – oder aktiviere oben <strong>Ein-Klick</strong> für sofortige Züge.</span></li>
+        <li><strong>Fülle 8 Fundamente</strong><span>Jedes Ass darf auf einen beliebigen freien Zielstapel und wächst nach Farbe bis zum König. Mit <strong>Sichere Züge</strong> räumst du schnell auf.</span></li>
+      </ol>
+      <p class="guide-note"><strong>Kürzel:</strong> <kbd>D</kbd> Ziehen · <kbd>E</kbd> Ein-Klick · <kbd>U</kbd> Rückgängig · <kbd>H</kbd> Hinweis · <kbd>A</kbd> Sichere Züge · <kbd>R</kbd> Neu starten · <kbd>N</kbd> Neue Partie · <kbd>Esc</kbd> Auswahl aufheben.</p>
+    </section>
+
+    <details class="rules">
+      <summary>Vollständige Regeln &amp; Tipps zum Doppel-Solitär</summary>
+      <div class="rules-grid">
+        <div><h3>Zwei Decks (104 Karten)</h3><p>Gespielt wird mit zwei vollständigen 52er-Blättern. Im Tableau liegen neun Spalten mit 1 bis 9 Karten (45 Karten), die übrigen 59 Karten bilden den Talon.</p></div>
+        <div><h3>Tableau &amp; Könige</h3><p>Offene Karten und korrekt geordnete Folgen werden absteigend und in wechselnder Farbe angelegt. Leere Spalten nehmen nur einen König oder eine mit König beginnende Folge auf.</p></div>
+        <div><h3>Acht Fundamente</h3><p>Alle acht Asse starten jeweils einen eigenen Zielstapel, der farbrein von Ass bis König wächst. Bei Bedarf darf die oberste Fundamentkarte auch wieder zurück ins Tableau.</p></div>
+        <div><h3>Komfort-Bedienung</h3><p>Oben rechts lässt sich jederzeit auf ein vierfarbiges Kartendeck (♦ blau, ♣ grün) oder Kontrast-Ansicht umschalten. Im Ein-Klick-Modus reicht ein Tipp, um Karten automatisch zu bewegen.</p></div>
+      </div>
+    </details>
+
+    <div id="confirm" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <div class="dialog-card">
+        <p class="dialog-kicker">PARTIE VERLASSEN?</p>
+        <h2 id="confirm-title">Fortschritt verwerfen</h2>
+        <p id="confirm-text">Die laufende Partie ist noch nicht beendet.</p>
+        <div class="dialog-actions">
+          <button id="confirm-cancel" type="button">Weiterspielen</button>
+          <button id="confirm-ok" type="button" class="primary">Trotzdem fortfahren</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="result" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="dialog-card result-card">
+        <p class="dialog-kicker">GESCHAFFT</p>
+        <h2 id="result-title">Doppel-Solitär gelöst!</h2>
+        <p id="result-text"></p>
+        <dl class="result-stats">
+          <div><dt>Bestwert</dt><dd id="best-score">0</dd></div>
+          <div><dt>Bestzeit</dt><dd id="best-time">–</dd></div>
+          <div><dt>Siege</dt><dd id="wins">0</dd></div>
+          <div><dt>Tages-Serie</dt><dd id="streak">0</dd></div>
+        </dl>
+        <div class="dialog-actions">
+          <button id="result-new" type="button" class="primary">Neue Partie</button>
+          <button id="result-daily" type="button">Tagesdeal</button>
+          <button id="result-undo" type="button">Letzten Zug zurück</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer><small>Doppel-Solitär · Spielstand, Bestzeiten und Statistik werden lokal im Browser gespeichert.</small></footer>
+</body>
+</html>

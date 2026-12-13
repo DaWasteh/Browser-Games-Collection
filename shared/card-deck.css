@@ -1,5 +1,5 @@
 /* === Gemeinsames Kartendesign (seit v2.0) ===
-   Wird von Pandataire, Panda Spider, Panndike und PandaCell genutzt.
+   Wird von Pandataire, Panda Spider, Panndike, Doppel-Solitär und PandaCell genutzt.
    Ein Element mit .pc-card wird von shared/card-deck.js befüllt und
    skaliert seine Typografie über Container-Query-Einheiten (cqw) mit
    der eigenen Breite – dieselbe Karte sieht auf 36 px und 88 px stimmig aus. */

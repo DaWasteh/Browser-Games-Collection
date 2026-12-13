@@ -1,56 +1,52 @@
 # 🐼 Des Pandas Juwelen
 
-Ein eigenständiges, responsives Match-3-Spiel ohne externe Abhängigkeiten. Benachbarte Kristalle werden vertauscht, um waagerechte oder senkrechte Reihen aus mindestens drei gleichen Farben zu bilden.
+Ein eigenständiges, responsives Match-3-Abenteuer ohne externe Abhängigkeiten. Benachbarte Kristalle werden vertauscht, um waagerechte oder senkrechte Reihen aus mindestens drei gleichen Farben zu bilden – eingebettet in eine 20-Level-Gartenreise mit endlosen Meister-Leveln, Kristallfrost, Sternen-Truhen und Siegesserien.
+
+## 🗺️ Level-Reise & Spielziele
+
+Reise durch vier Kapitel mit **20 handgefertigten Leveln** (*🎋 Bambustor*, *🏮 Laternenpfad*, *🌉 Nebelbrücke*, *🏯 Mondpagode*) und anschließenden **endlosen Meister-Leveln (21+)** – oder starte jederzeit eine klassische 9.000-Punkte-Runde über die Level-Karte (`🗺️ Level` / `L`):
+
+- **💎 Punkteziel:** Erreiche das Punkteziel mit Kaskaden und Spezialsteinen.
+- **▲ Kristalle sammeln:** Sammle bestimmte Edelsteinfarben – perfekt kombinierbar mit Panda-Prisma und Farbfunke.
+- **❄️ Kristallfrost aufbrechen:** Zerschlage einfache (`❄`) und doppelte (`❄❄`) Eisplatten auf dem Spielfeld, indem du Juwelen darauf abräumst.
+- **⚡ Spezialjuwelen zünden:** Schmiede und zünde Linienjuwelen, Pfotenbomben und Prismen.
+
+## 🌟 Motivation & Belohnungen
+
+- **3-Sterne-Wertung & Restzug-Bonus:** Übrige Züge bringen am Level-Ende je **+350 Bonuspunkte** und helfen dir auf 2★ und 3★. Der Fortschrittsbalken markiert live alle drei Stern-Schwellen.
+- **🎁 Sternen-Truhen:** Bei `6`, `15`, `25`, `38`, `50` und `60 ★` warten pralle Schatztruhen mit Boostern für deinen Schatzbeutel; zusätzlich gibt es für jeden Erst-Sieg ein Geschenk.
+- **🔥 Siegesserie:** Gewinne mehrere Level in Folge, um das nächste Level direkt mit geladener **Panda-Pfote** (ab 1 Sieg), einem freien **Start-Linienjuwel** (ab 2 Siegen) sowie einer zusätzlichen **Start-Pfotenbombe** (ab 3 Siegen) zu beginnen!
+- **🏅 Garten-Ränge & Trophäen:** Steige vom *🌱 Bambus-Lehrling* bis zum *👑 Juwelen-Großmeister* auf und sammle sechs Trophäen.
 
 ## Besonderheit: Panda-Pfote
 
-Jede abgearbeitete Kaskadenstufe lädt ein Blatt. Nach fünf Blättern lässt sich die **Panda-Pfote** aktivieren: Einmalig dürfen zwei beliebige statt nur benachbarter Juwelen vertauscht werden. Der Fern-Tausch muss weiterhin eine gültige Reihe erzeugen; ein ungültiger Versuch verbraucht die Fähigkeit nicht. Damit bleibt das gewohnte Match-3-Prinzip erhalten und bekommt eine taktische, leicht verständliche Erweiterung.
+Jede abgearbeitete Kaskadenstufe lädt ein Blatt. Nach fünf Blättern lässt sich die **Panda-Pfote** aktivieren: Einmalig dürfen zwei beliebige statt nur benachbarter Juwelen vertauscht werden. Der Fern-Tausch muss weiterhin eine gültige Reihe erzeugen; ein ungültiger Versuch verbraucht die Fähigkeit nicht.
 
 ## Spezialjuwelen
 
-- Vier gleiche Juwelen erzeugen ein waagerechtes oder senkrechtes **Linienjuwel**. Pfeilspitzen und ein Lichtband zeigen die Strahlrichtung.
-- Eine T- oder L-Form erzeugt eine **Pfotenbombe** mit pochendem Zündring, die ein 3×3-Feld sprengt.
-- Fünf gleiche Juwelen erzeugen ein **Panda-Prisma** (Regenbogen mit Stern), das beim Tausch genau die Farbe des Tauschpartners entfernt.
-- Spezialsteine lösen sich auch gegenseitig aus, wenn sie von einer Explosion getroffen werden.
-- Ein angetippter (oder mit der Maus berührter) Spezialstein markiert seinen Wirkungsbereich samt Kettenreaktionen. Beim ersten Entstehen jeder Sorte erklärt eine Tipp-Karte den Stein; die Seitenleiste zeigt echte Vorschauen.
+- Vier gleiche Juwelen erzeugen ein waagerechtes oder senkrechtes **Linienjuwel**.
+- Eine T- oder L-Form erzeugt eine **Pfotenbombe**, die ein 3×3-Feld sprengt.
+- Fünf gleiche Juwelen erzeugen ein **Panda-Prisma**, das beim Tausch genau die Farbe des Tauschpartners entfernt.
+- Spezialsteine lösen sich gegenseitig in Kettenreaktionen aus; Antippen oder Hover zeigt den Wirkungsbereich.
 
 ## Fundstücke und Schatzbeutel
 
-Gelegentlich fällt ein Juwel mit goldenem Abzeichen ins Feld. Wird es abgeräumt – egal ob per Reihe, Explosion oder Booster –, fliegt das Fundstück in den **Schatzbeutel**:
+Gelegentlich fällt ein Juwel mit goldenem Abzeichen ins Feld. Wird es abgeräumt, wandert der Booster dauerhaft in den **Schatzbeutel** (bis zu 3 je Sorte, kostenlos einsetzbar ohne Zugverlust):
 
-- 🔨 **Bambushammer** zerschlägt ein beliebiges Juwel.
+- 🔨 **Bambushammer** zerschlägt ein beliebiges Juwel (und knackt eine Frostschicht).
 - ✚ **Sternkreuz** räumt Zeile und Spalte des Ziels.
 - 🌈 **Farbfunke** entfernt alle Juwelen einer Farbe.
-
-Booster kosten keinen Zug, lösen aber getroffene Spezialsteine und anschließende Kaskaden aus. Der Beutel fasst drei je Sorte und bleibt über Runden hinweg gefüllt; zum Start liegt ein Hammer bereit. Fundstücke nutzen einen eigenen Zufallsstrom, gleiche Seeds ergeben also weiterhin dieselben Felder.
 
 ## Steuerung
 
 - **Maus/Touch:** Zwei Juwelen antippen oder direkt in eine Richtung wischen.
-- **Tastatur:** Mit den Pfeiltasten bewegen, mit `Enter`/`Leertaste` auswählen.
-- `H` zeigt einen gültigen Zug, `N` startet eine neue Runde, `1`–`3` wählen einen Booster, `Escape` hebt Auswahl, Booster oder Panda-Pfote auf.
-- Ungültige Tauschaktionen springen sichtbar zurück und kosten keinen Zug.
+- **Tastatur:** Mit den Pfeiltasten bewegen, mit `Enter`/`Leertaste` auswählen; `H` Hinweis, `L` Level-Karte, `N` Neustart, `1`–`3` Booster, `Escape` abbrechen.
 
-## Spielziel
+## Technik & Speicherung
 
-Erreiche 9.000 Punkte innerhalb von 24 gültigen Zügen. Kaskaden multiplizieren die Punkte. Das Feld startet ohne fertige Reihen und besitzt garantiert mindestens einen gültigen Zug; falls später keiner mehr möglich ist, wird es automatisch neu gemischt.
-
-## Animationen und Rundenabschluss
-
-- Tauschaktionen bewegen die beiden Steine wirklich zwischen ihren Feldern, der gezogene Stein hebt sich dabei an; ungültige Züge federn sichtbar zurück.
-- Die Schwerkraft animiert ausschließlich bewegte und neu eingefüllte Juwelen über ihre tatsächliche Zeilendistanz: beschleunigter Fall (Dauer wächst mit der Wurzel der Fallhöhe), von unten nach oben versetzte Starts je Spalte, Stauchung, Rückprall und Staubwolke beim Aufprall.
-- Die Engine liefert zu jedem abgeräumten Juwel einen Zeitpunkt und den auslösenden Effekt. Linienstrahlen erreichen jede Zelle genau dann, wenn sie zerspringt; Bomben zünden mit Lichtblitz und Druckwelle, Prismen schicken Blitze zu jedem Ziel, Kettenreaktionen laufen nacheinander ab.
-- Splitter fliegen auf Wurfparabeln, Steine einer Reihe verschmelzen in einen neu entstehenden Spezialstein, Punkte zählen hoch und Kaskaden-Anzeigen wachsen mit jeder Stufe.
-- Beim Sieg leuchtet das gesamte Feld in einer Abschlusswelle auf und wird anschließend vollständig geleert. „Ergebnis ansehen“ führt deshalb in einen klaren, ruhigen Endzustand statt zurück in ein scheinbar noch laufendes Feld.
-- Auch automatisches Mischen sowie der Start einer neuen Runde besitzen eigene, eingabegesperrte Übergänge.
-
-## Technik
-
-- `jewels-logic.js` – reine CommonJS-/Browser-Engine für Matches, Spezialsteine, Kaskaden, Schwerkraft, Bewegungs- und Zeitmetadaten, Fundstücke, Booster und Mischbarkeit.
-- `game.js` – barrierearme DOM-Steuerung, Wischgesten, Web-Audio-Sound und animierte Zugauflösung.
+- `jewels-logic.js` – reine CommonJS-/Browser-Engine für Matches, Spezialsteine, Kaskaden, Schwerkraft, 20+ Level, Kristallfrost, Sterne, Truhen, Ränge und Serien-Boni.
+- `game.js` – barrierearme DOM-Steuerung, Level-Karte, Wischgesten, Web-Audio-Sound und animierte Zugauflösung.
 - `styles.css` – responsive Kristalloptik für Panda-, Nacht- und Kontrastansicht.
-- `smoke-test.cjs` – deterministische Logik-, Spezialstein-, Booster-, Generator- und Strukturtests.
+- `smoke-test.cjs` – deterministische Logik-, Level-, Frost-, Spezialstein-, Booster- und Strukturtests.
 
-Bestwert, Ton, Schatzbeutel und gesehene Tipps liegen in `localStorage` unter `des-pandas-juwelen-settings-v1` (derselbe Schlüssel wie vor v2.5, ältere Bestwerte bleiben erhalten).
-
-Jede Farbe besitzt zusätzlich ein eigenes Symbol. Sound wird erst nach einer Nutzereingabe erzeugt. Bei `prefers-reduced-motion` bleiben sämtliche Zustandswechsel erhalten, die Übergänge werden aber stark verkürzt.
+Alle Fortschritte (Level, Sterne, Truhen, Trophäen, Bestwert, Ton, Schatzbeutel) bleiben lokal in `localStorage` unter `des-pandas-juwelen-settings-v1` (rückwärtskompatibel mit früheren Versionen).

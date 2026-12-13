@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f0ff">
   <title>Des Pandas Juwelen – Match 3</title>
-  <meta name="description" content="Match-3-Spiel mit Spezialjuwelen, Kaskaden, Boostern, Panda-Pfote, Sound und Animationen – komplett offline.">
+  <meta name="description" content="Match-3-Abenteuer mit 20+ Leveln, Kristallfrost, Sammelzielen, Sternen-Truhen, Siegesserien, Spezialjuwelen, Boostern und Panda-Pfote – komplett offline.">
   <script src="../shared/game-shell.js"></script>
   <script src="../shared/game-scores.js"></script>
   <script src="../shared/game-audio.js"></script>
@@ -22,20 +22,36 @@
       <span class="panda-mark" aria-hidden="true">🐼</span>
       <div>
         <h1>Des Pandas Juwelen</h1>
-        <p>Kristalle tauschen, Kaskaden bauen und den Schatzgarten zum Leuchten bringen.</p>
+        <p>Reise durch 20 Garten-Level, brich Kristallfrost, sammle Sterne und schalte Schatztruhen frei.</p>
       </div>
     </div>
   </header>
 
   <main>
+    <section class="level-strip" aria-label="Level und Missionen">
+      <button id="level-pill" type="button" class="level-pill" title="Level-Reise öffnen">
+        <span id="level-badge" class="level-badge">Lvl 1</span>
+        <span id="level-name" class="level-name">Erstes Funkeln</span>
+      </button>
+      <div id="mission-list" class="mission-list" aria-label="Aktuelle Level-Ziele"></div>
+      <div class="journey-badges">
+        <span id="streak-pill" class="streak-pill" hidden title="Siegesserie bringt Start-Boni im nächsten Level">🔥 ×1</span>
+        <button id="chest-btn" type="button" class="chest-pill" hidden title="Sternen-Truhe öffnen">🎁 Truhe!</button>
+        <span id="star-total-pill" class="star-total-pill" title="Gesammelte Sterne">★ 0</span>
+      </div>
+    </section>
+
     <section class="hud" aria-label="Spielstand">
       <div><span>Punkte</span><strong id="score">0</strong></div>
-      <div><span>Ziel</span><strong id="target">9.000</strong></div>
-      <div><span>Züge</span><strong id="moves">24</strong></div>
+      <div><span id="target-label">Ziel</span><strong id="target">5.500</strong></div>
+      <div><span>Züge</span><strong id="moves">22</strong></div>
       <div><span>Bestwert</span><strong id="high-score">0</strong></div>
     </section>
-    <div class="goal-track" role="progressbar" aria-label="Fortschritt zum Rundenziel" aria-valuemin="0" aria-valuemax="9000" aria-valuenow="0">
+    <div class="goal-track" role="progressbar" aria-label="Fortschritt zum Sternenziel" aria-valuemin="0" aria-valuemax="13000" aria-valuenow="0">
       <span id="goal-fill"></span>
+      <span class="star-marker" id="star-m1" aria-hidden="true">★</span>
+      <span class="star-marker" id="star-m2" aria-hidden="true">★</span>
+      <span class="star-marker" id="star-m3" aria-hidden="true">★</span>
     </div>
 
     <p id="message" class="message" role="status" aria-live="polite">Wähle zwei benachbarte Juwelen.</p>
@@ -50,7 +66,7 @@
           <div><strong id="tip-title"></strong><p id="tip-text"></p></div>
         </div>
         <div id="level-banner" class="level-banner" hidden aria-hidden="true">
-          <span>🐼</span><strong>Ziel erreicht!</strong><small>Der Schatzgarten strahlt</small>
+          <span>🐼</span><strong id="banner-title">Ziel erreicht!</strong><small id="banner-sub">Der Schatzgarten strahlt</small>
         </div>
       </section>
 
@@ -93,7 +109,8 @@
         <div class="controls" role="group" aria-label="Aktionen">
           <button id="hint-btn" type="button">💡 Hinweis</button>
           <button id="sound-btn" type="button" aria-pressed="true">🔊 Ton an</button>
-          <button id="new-btn" type="button">↻ Neues Spiel</button>
+          <button id="map-btn" type="button">🗺️ Level</button>
+          <button id="new-btn" type="button">↻ Neu</button>
         </div>
 
         <section class="special-legend" aria-labelledby="legend-title">
@@ -110,21 +127,20 @@
             <span class="legend-gem" aria-hidden="true"><span class="gem gem-prism"><span class="gem-mark"></span><span class="gem-symbol">★</span></span></span>
             <p><strong>Panda-Prisma</strong><em>5 gleiche in einer Reihe</em>Mit einem Nachbarn tauschen: Diese Farbe verschwindet.</p>
           </div>
-          <p class="legend-note">Linien und Bomben zünden, sobald sie Teil einer Reihe sind oder von einer Explosion getroffen werden. Antippen zeigt ihren Wirkungsbereich.</p>
+          <p class="legend-note">Übrige Züge bringen am Level-Ende je +350 Bonuspunkte für 2★ und 3★. Siegesserien schenken Start-Boni!</p>
         </section>
       </aside>
     </div>
 
     <details class="rules">
-      <summary>Regeln &amp; Steuerung</summary>
+      <summary>Regeln, Level-Reise &amp; Belohnungen</summary>
       <div class="rules-grid">
-        <p>Tausche benachbarte Juwelen und bilde waagerecht oder senkrecht Reihen aus mindestens drei gleichen Farben. Ungültige Züge springen zurück und kosten keinen Zug. Erreiche das Punkteziel, bevor die Züge aufgebraucht sind.</p>
+        <p>Tausche benachbarte Juwelen und bilde waagerechte oder senkrechte Reihen aus mindestens drei gleichen Farben. Erfülle alle Level-Ziele, bevor die Züge aufgebraucht sind – übrige Züge werden in Bonuspunkte für bis zu drei Sterne verwandelt.</p>
         <ul>
-          <li><strong>Maus/Touch:</strong> Juwelen nacheinander antippen oder in die gewünschte Richtung wischen.</li>
-          <li><strong>Tastatur:</strong> Mit <kbd>Pfeiltasten</kbd> bewegen, mit <kbd>Enter</kbd>/<kbd>Leertaste</kbd> auswählen, <kbd>H</kbd> zeigt einen Zug, <kbd>N</kbd> startet neu.</li>
-          <li>Vierer-, Fünfer- sowie T-/L-Reihen erzeugen Liniensteine, Prismen und Pfotenbomben.</li>
-          <li><strong>Panda-Pfote:</strong> Jede Kaskadenstufe lädt ein Blatt. Bei fünf Blättern darfst du einmal zwei beliebige Juwelen tauschen – der Tausch muss weiterhin eine Reihe bilden.</li>
-          <li><strong>Fundstücke:</strong> Manchmal fällt ein Juwel mit goldenem Abzeichen (🔨, ✚ oder 🌈) herab. Räumst du es ab, wandert der Booster in den Schatzbeutel (höchstens drei je Sorte, er bleibt auch für spätere Runden). Einsetzen kostet keinen Zug – Booster wählen (oder <kbd>1</kbd>–<kbd>3</kbd>) und das Ziel antippen.</li>
+          <li><strong>Level-Ziele:</strong> Punkte erreichen, bestimmte Kristallfarben sammeln, Kristallfrost (einfach ❄ oder doppelt ❄❄) aufbrechen oder Spezialjuwelen zünden.</li>
+          <li><strong>Sternen-Truhen &amp; Siegesserie:</strong> Sammle Sterne für prall gefüllte Schatztruhen. Siege in Folge starten das nächste Level mit geladener Panda-Pfote sowie freien Linienjuwelen und Pfotenbomben!</li>
+          <li><strong>Maus/Touch &amp; Tastatur:</strong> Antippen oder wischen; <kbd>Pfeiltasten</kbd> + <kbd>Enter</kbd>, <kbd>H</kbd> Hinweis, <kbd>L</kbd> Level-Karte, <kbd>N</kbd> Neustart, <kbd>1</kbd>–<kbd>3</kbd> Booster, <kbd>Esc</kbd> abbrechen.</li>
+          <li><strong>Panda-Pfote &amp; Schatzbeutel:</strong> Kaskaden laden den Fern-Tausch; abgeräumte Fundstücke (🔨, ✚, 🌈) wandern dauerhaft in den Schatzbeutel und kosten keinen Zug.</li>
         </ul>
       </div>
     </details>
@@ -132,16 +148,60 @@
     <div id="result" class="result" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
       <div class="result-card">
         <span id="result-icon" class="result-icon" aria-hidden="true">🐼💎</span>
+        <div id="result-stars" class="result-stars" hidden aria-label="Sternebewertung">
+          <span>★</span><span>★</span><span>★</span>
+        </div>
         <h2 id="result-title">Schatzgarten erleuchtet!</h2>
         <p id="result-text"></p>
+        <p id="result-reward" class="result-reward" hidden></p>
         <div class="result-actions">
+          <button id="result-next-btn" type="button" class="primary" hidden>Weiter zu Level 2 →</button>
           <button id="result-new-btn" type="button" class="primary">Noch eine Runde</button>
+          <button id="result-map-btn" type="button">🗺️ Level-Karte</button>
           <button id="result-close-btn" type="button">Ergebnis ansehen</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="level-modal" class="result level-modal" hidden role="dialog" aria-modal="true" aria-labelledby="map-title">
+      <div class="map-card">
+        <div class="map-header">
+          <div>
+            <p id="map-rank" class="map-rank">🌱 Bambus-Lehrling</p>
+            <h2 id="map-title">Reise durch den Schatzgarten</h2>
+          </div>
+          <button id="map-close-btn" type="button" class="map-close" aria-label="Level-Karte schließen">✕</button>
+        </div>
+
+        <div class="map-summary">
+          <div class="map-stat"><span>Sterne</span><strong id="map-stars">0 / 60 ★</strong></div>
+          <div class="map-stat"><span>Level frei</span><strong id="map-unlocked">1 / 20</strong></div>
+          <div class="map-stat"><span>Siegesserie</span><strong id="map-streak">0 (Rekord 0)</strong></div>
+          <div class="map-chest" id="map-chest-box">
+            <div>
+              <strong id="map-chest-name">🎁 Bambus-Truhe</strong>
+              <small id="map-chest-copy">Noch 6 ★ bis zur nächsten Truhe</small>
+            </div>
+            <button id="map-chest-claim" type="button" class="primary" hidden>Truhe öffnen</button>
+          </div>
+        </div>
+
+        <div id="map-chapters" class="map-chapters"></div>
+
+        <div class="map-footer">
+          <div class="map-trophies-block">
+            <h3>🏅 Trophäen</h3>
+            <div id="map-trophies" class="map-trophies"></div>
+          </div>
+          <div class="map-modes">
+            <button id="classic-mode-btn" type="button">♾️ Klassik-Runde (9.000 Pkt)</button>
+            <button id="map-continue-btn" type="button" class="primary">▶ Weiter spielen</button>
+          </div>
         </div>
       </div>
     </div>
   </main>
 
-  <footer><small>Offline spielbar · Bestwert und Schatzbeutel werden lokal gespeichert.</small></footer>
+  <footer><small>Offline spielbar · Level-Fortschritt, Sterne, Bestwert und Schatzbeutel werden lokal gespeichert.</small></footer>
 </body>
 </html>

@@ -9,6 +9,324 @@
   var SPECIALS = Object.freeze(['row', 'column', 'bomb', 'prism']);
   var BOOSTERS = Object.freeze(['hammer', 'cross', 'color']);
   var CONFIG = Object.freeze({ rows: 8, cols: 8, colorCount: 6, moves: 24, target: 9000, pandaCharge: 5, boosterMax: 3 });
+  var FROST_MAX = 2;
+  var MOVE_BONUS_POINTS = 350;
+
+  var CHAPTERS = Object.freeze([
+    Object.freeze({ id: 1, name: 'Bambustor', icon: '🎋', subtitle: 'Der Eingang zum Schatzgarten' }),
+    Object.freeze({ id: 2, name: 'Laternenpfad', icon: '🏮', subtitle: 'Goldener Schein zwischen Kristallen' }),
+    Object.freeze({ id: 3, name: 'Nebelbrücke', icon: '🌉', subtitle: 'Frostige Felder und tiefe Kaskaden' }),
+    Object.freeze({ id: 4, name: 'Mondpagode', icon: '🏯', subtitle: 'Die geheimen Kammern des Pandas' }),
+    Object.freeze({ id: 5, name: 'Meistergarten', icon: '👑', subtitle: 'Endlose Herausforderungen für Großmeister' })
+  ]);
+
+  var FROST_PATTERNS = Object.freeze({
+    center12: Object.freeze([
+      '........',
+      '........',
+      '...11...',
+      '..1111..',
+      '..1111..',
+      '...11...',
+      '........',
+      '........'
+    ]),
+    diamond16: Object.freeze([
+      '........',
+      '........',
+      '..1111..',
+      '..1111..',
+      '..1111..',
+      '..1111..',
+      '........',
+      '........'
+    ]),
+    cross20: Object.freeze([
+      '........',
+      '........',
+      '...11...',
+      '.112211.',
+      '.112211.',
+      '...11...',
+      '........',
+      '........'
+    ]),
+    frame20: Object.freeze([
+      '........',
+      '.111111.',
+      '.1....1.',
+      '.1....1.',
+      '.1....1.',
+      '.1....1.',
+      '.111111.',
+      '........'
+    ]),
+    corners24: Object.freeze([
+      '........',
+      '.11..11.',
+      '.12..21.',
+      '...11...',
+      '...11...',
+      '.12..21.',
+      '.11..11.',
+      '........'
+    ]),
+    checker16: Object.freeze([
+      '........',
+      '..1.1...',
+      '.1.1.1..',
+      '..1.1.1.',
+      '.1.1.1..',
+      '..1.1.1.',
+      '...1.1..',
+      '........'
+    ]),
+    bridge24: Object.freeze([
+      '........',
+      '........',
+      '..1111..',
+      '.112211.',
+      '.112211.',
+      '..1111..',
+      '........',
+      '........'
+    ]),
+    glacier28: Object.freeze([
+      '........',
+      '........',
+      '..1111..',
+      '.122221.',
+      '.122221.',
+      '..1111..',
+      '........',
+      '........'
+    ]),
+    crown32: Object.freeze([
+      '........',
+      '..1..1..',
+      '.112211.',
+      '..1221..',
+      '..1221..',
+      '.112211.',
+      '..1..1..',
+      '........'
+    ])
+  });
+
+  function createFrostGrid(patternName) {
+    var grid = Array.from({ length: CONFIG.rows }, function () { return new Array(CONFIG.cols).fill(0); });
+    if (!patternName || !FROST_PATTERNS[patternName]) return grid;
+    var lines = FROST_PATTERNS[patternName];
+    for (var r = 0; r < CONFIG.rows && r < lines.length; r++) {
+      for (var c = 0; c < CONFIG.cols && c < lines[r].length; c++) {
+        var ch = lines[r][c];
+        grid[r][c] = ch === '2' ? 2 : ch === '1' ? 1 : 0;
+      }
+    }
+    return grid;
+  }
+
+  function cloneFrost(frost) {
+    if (!Array.isArray(frost)) return null;
+    return frost.map(function (row) { return Array.isArray(row) ? row.slice() : []; });
+  }
+
+  function countFrost(frost) {
+    if (!Array.isArray(frost)) return 0;
+    var total = 0;
+    for (var r = 0; r < frost.length; r++) {
+      for (var c = 0; c < frost[r].length; c++) total += Math.max(0, Number(frost[r][c]) || 0);
+    }
+    return total;
+  }
+
+  var LEVELS = Object.freeze([
+    Object.freeze({ id: 1, chapter: 1, title: 'Erstes Funkeln', subtitle: 'Sammle deine ersten Gartenpunkte', moves: 22, colorCount: 5, target: 5500, stars: Object.freeze([5500, 9000, 13000]), goals: Object.freeze([Object.freeze({ type: 'score', target: 5500 })]), frostPattern: null, reward: 'hammer', isBoss: false }),
+    Object.freeze({ id: 2, chapter: 1, title: 'Jade & Bernstein', subtitle: 'Pflücke zwei Farben für das Bambustor', moves: 22, colorCount: 5, target: 5000, stars: Object.freeze([5000, 8500, 12500]), goals: Object.freeze([Object.freeze({ type: 'collect', color: 'jade', target: 18 }), Object.freeze({ type: 'collect', color: 'amber', target: 18 })]), frostPattern: null, reward: 'hammer', isBoss: false }),
+    Object.freeze({ id: 3, chapter: 1, title: 'Morgentau', subtitle: 'Brich alle Frostplatten in der Mitte', moves: 24, colorCount: 5, target: 5500, stars: Object.freeze([5500, 9000, 13500]), goals: Object.freeze([Object.freeze({ type: 'frost', target: 12 })]), frostPattern: 'center12', reward: 'cross', isBoss: false }),
+    Object.freeze({ id: 4, chapter: 1, title: 'Strahlenwerk', subtitle: 'Schmiede und zünde Spezialjuwelen', moves: 24, colorCount: 5, target: 6500, stars: Object.freeze([6500, 10000, 14500]), goals: Object.freeze([Object.freeze({ type: 'specials', target: 3 }), Object.freeze({ type: 'score', target: 6500 })]), frostPattern: null, reward: 'hammer', isBoss: false }),
+    Object.freeze({ id: 5, chapter: 1, title: 'Torwächter-Schatz', subtitle: 'Kapitel-Finale: Frost brechen & Rubine sammeln', moves: 25, colorCount: 6, target: 7000, stars: Object.freeze([7000, 11000, 15500]), goals: Object.freeze([Object.freeze({ type: 'frost', target: 16 }), Object.freeze({ type: 'collect', color: 'ruby', target: 16 })]), frostPattern: 'diamond16', reward: 'color', isBoss: true }),
+
+    Object.freeze({ id: 6, chapter: 2, title: 'Kristallregen', subtitle: 'Entfessle große Kaskaden im Laternenlicht', moves: 24, colorCount: 6, target: 9000, stars: Object.freeze([9000, 13000, 17500]), goals: Object.freeze([Object.freeze({ type: 'score', target: 9000 })]), frostPattern: null, reward: 'hammer', isBoss: false }),
+    Object.freeze({ id: 7, chapter: 2, title: 'Saphir-Quelle', subtitle: 'Blauer Glanz und violette Blüten', moves: 24, colorCount: 6, target: 7000, stars: Object.freeze([7000, 11000, 15500]), goals: Object.freeze([Object.freeze({ type: 'collect', color: 'sapphire', target: 20 }), Object.freeze({ type: 'collect', color: 'amethyst', target: 20 })]), frostPattern: null, reward: 'cross', isBoss: false }),
+    Object.freeze({ id: 8, chapter: 2, title: 'Eiskreuz', subtitle: 'Im Zentrum wartet doppelter Kristallfrost', moves: 25, colorCount: 6, target: 7500, stars: Object.freeze([7500, 11500, 16000]), goals: Object.freeze([Object.freeze({ type: 'frost', target: 20 })]), frostPattern: 'cross20', reward: 'hammer', isBoss: false }),
+    Object.freeze({ id: 9, chapter: 2, title: 'Kettenfeuer', subtitle: 'Fünf Spezialjuwelen und violette Blüten', moves: 24, colorCount: 5, target: 8500, stars: Object.freeze([8500, 13000, 18000]), goals: Object.freeze([Object.freeze({ type: 'specials', target: 5 }), Object.freeze({ type: 'collect', color: 'amethyst', target: 20 })]), frostPattern: null, reward: 'cross', isBoss: false }),
+    Object.freeze({ id: 10, chapter: 2, title: 'Laternentempel', subtitle: 'Kapitel-Finale: Räume den frostigen Rahmen', moves: 26, colorCount: 6, target: 9500, stars: Object.freeze([9500, 14000, 19000]), goals: Object.freeze([Object.freeze({ type: 'frost', target: 20 }), Object.freeze({ type: 'score', target: 9500 })]), frostPattern: 'frame20', reward: 'color', isBoss: true }),
+
+    Object.freeze({ id: 11, chapter: 3, title: 'Dreiklang', subtitle: 'Drei Edelsteinfarben im Gleichgewicht', moves: 25, colorCount: 6, target: 8000, stars: Object.freeze([8000, 12000, 16500]), goals: Object.freeze([Object.freeze({ type: 'collect', color: 'jade', target: 15 }), Object.freeze({ type: 'collect', color: 'ruby', target: 15 }), Object.freeze({ type: 'collect', color: 'sapphire', target: 15 })]), frostPattern: null, reward: 'hammer', isBoss: false }),
+    Object.freeze({ id: 12, chapter: 3, title: 'Ecken-Frost', subtitle: 'Knacke die vier vereisten Nischen', moves: 26, colorCount: 6, target: 8500, stars: Object.freeze([8500, 12500, 17500]), goals: Object.freeze([Object.freeze({ type: 'frost', target: 24 })]), frostPattern: 'corners24', reward: 'cross', isBoss: false }),
+    Object.freeze({ id: 13, chapter: 3, title: 'Goldrausch', subtitle: 'Hohe Kaskaden zählen doppelt und dreifach', moves: 24, colorCount: 6, target: 11500, stars: Object.freeze([11500, 16000, 21000]), goals: Object.freeze([Object.freeze({ type: 'score', target: 11500 })]), frostPattern: null, reward: 'hammer', isBoss: false }),
+    Object.freeze({ id: 14, chapter: 3, title: 'Schmiedekunst', subtitle: 'Schachbrett-Frost und sechs Spezialjuwelen', moves: 25, colorCount: 5, target: 9500, stars: Object.freeze([9500, 14500, 20000]), goals: Object.freeze([Object.freeze({ type: 'specials', target: 6 }), Object.freeze({ type: 'frost', target: 16 })]), frostPattern: 'checker16', reward: 'cross', isBoss: false }),
+    Object.freeze({ id: 15, chapter: 3, title: 'Brücken-Meister', subtitle: 'Kapitel-Finale: Durchbrich das doppelte Eisfeld', moves: 27, colorCount: 6, target: 10000, stars: Object.freeze([10000, 15000, 20500]), goals: Object.freeze([Object.freeze({ type: 'frost', target: 24 }), Object.freeze({ type: 'collect', color: 'amber', target: 20 })]), frostPattern: 'bridge24', reward: 'color', isBoss: true }),
+
+    Object.freeze({ id: 16, chapter: 4, title: 'Perlenflut', subtitle: 'Große Ernte in der Mondpagode', moves: 25, colorCount: 6, target: 9500, stars: Object.freeze([9500, 14000, 19000]), goals: Object.freeze([Object.freeze({ type: 'collect', color: 'pearl', target: 24 }), Object.freeze({ type: 'collect', color: 'amethyst', target: 24 })]), frostPattern: null, reward: 'hammer', isBoss: false }),
+    Object.freeze({ id: 17, chapter: 4, title: 'Gletscherkern', subtitle: 'Zwölf Schichten Doppelfrost im Herzen', moves: 27, colorCount: 6, target: 10500, stars: Object.freeze([10500, 15500, 21000]), goals: Object.freeze([Object.freeze({ type: 'frost', target: 28 })]), frostPattern: 'glacier28', reward: 'cross', isBoss: false }),
+    Object.freeze({ id: 18, chapter: 4, title: 'Kaskaden-Sturm', subtitle: 'Fünf Farben für ein explosives Feuerwerk', moves: 24, colorCount: 5, target: 14000, stars: Object.freeze([14000, 19500, 26000]), goals: Object.freeze([Object.freeze({ type: 'score', target: 14000 }), Object.freeze({ type: 'specials', target: 6 })]), frostPattern: null, reward: 'cross', isBoss: false }),
+    Object.freeze({ id: 19, chapter: 4, title: 'Vier Schätze', subtitle: 'Sammle vier verschiedene Edelsteine zugleich', moves: 26, colorCount: 6, target: 10500, stars: Object.freeze([10500, 15500, 21000]), goals: Object.freeze([Object.freeze({ type: 'collect', color: 'jade', target: 14 }), Object.freeze({ type: 'collect', color: 'ruby', target: 14 }), Object.freeze({ type: 'collect', color: 'sapphire', target: 14 }), Object.freeze({ type: 'collect', color: 'amber', target: 14 })]), frostPattern: null, reward: 'hammer', isBoss: false }),
+    Object.freeze({ id: 20, chapter: 4, title: 'Krone des Pandas', subtitle: 'Großes Finale: Zerschlage die Krone aus Eis', moves: 28, colorCount: 6, target: 14000, stars: Object.freeze([14000, 20000, 27000]), goals: Object.freeze([Object.freeze({ type: 'frost', target: 32 }), Object.freeze({ type: 'score', target: 14000 })]), frostPattern: 'crown32', reward: 'color', isBoss: true })
+  ]);
+
+  var STAR_CHESTS = Object.freeze([
+    Object.freeze({ id: 'chest-6', stars: 6, name: 'Bambus-Truhe', rewards: Object.freeze({ hammer: 1, cross: 1, color: 0 }) }),
+    Object.freeze({ id: 'chest-15', stars: 15, name: 'Laternen-Truhe', rewards: Object.freeze({ hammer: 0, cross: 1, color: 1 }) }),
+    Object.freeze({ id: 'chest-25', stars: 25, name: 'Nebel-Truhe', rewards: Object.freeze({ hammer: 1, cross: 1, color: 1 }) }),
+    Object.freeze({ id: 'chest-38', stars: 38, name: 'Jade-Truhe', rewards: Object.freeze({ hammer: 1, cross: 2, color: 1 }) }),
+    Object.freeze({ id: 'chest-50', stars: 50, name: 'Pagoden-Truhe', rewards: Object.freeze({ hammer: 2, cross: 2, color: 2 }) }),
+    Object.freeze({ id: 'chest-60', stars: 60, name: 'Kronen-Truhe', rewards: Object.freeze({ hammer: 3, cross: 3, color: 3 }) })
+  ]);
+
+  var GARDEN_RANKS = Object.freeze([
+    Object.freeze({ minStars: 0, icon: '🌱', title: 'Bambus-Lehrling' }),
+    Object.freeze({ minStars: 6, icon: '🏮', title: 'Laternen-Sammler' }),
+    Object.freeze({ minStars: 18, icon: '💎', title: 'Kristall-Hüter' }),
+    Object.freeze({ minStars: 33, icon: '🌸', title: 'Garten-Meister' }),
+    Object.freeze({ minStars: 48, icon: '👑', title: 'Juwelen-Großmeister' })
+  ]);
+
+  var TROPHIES = Object.freeze([
+    Object.freeze({ id: 'first-win', icon: '🎋', name: 'Erster Glanz', desc: 'Gewinne dein erstes Level' }),
+    Object.freeze({ id: 'cascade-4', icon: '⚡', name: 'Kaskaden-König', desc: 'Erreiche eine 4× Kaskade' }),
+    Object.freeze({ id: 'frost-breaker', icon: '❄️', name: 'Frostbrecher', desc: 'Schließe ein Frost-Level ab' }),
+    Object.freeze({ id: 'stars-15', icon: '⭐', name: 'Sternensammler', desc: 'Sammle insgesamt 15 Sterne' }),
+    Object.freeze({ id: 'streak-3', icon: '🔥', name: 'Feuerserie', desc: 'Gewinne 3 Level hintereinander' }),
+    Object.freeze({ id: 'garden-master', icon: '👑', name: 'Krone des Pandas', desc: 'Meistere alle 20 Garten-Level' })
+  ]);
+
+  var PATTERN_CYCLE = Object.freeze(['diamond16', 'cross20', 'frame20', 'corners24', 'bridge24', 'glacier28', 'crown32']);
+
+  function getLevel(levelNumber) {
+    var num = Math.max(1, Math.floor(Number(levelNumber) || 1));
+    if (num <= LEVELS.length) return LEVELS[num - 1];
+    // Endlose Meister-Level ab Level 21 mit deterministischer Abwechslung.
+    var offset = num - LEVELS.length;
+    var variant = (offset - 1) % 4;
+    var tier = Math.floor((offset - 1) / 4);
+    var baseScore = 12500 + tier * 1500;
+    var colorA = GEM_TYPES[(offset * 2) % GEM_TYPES.length];
+    var colorB = GEM_TYPES[(offset * 2 + 3) % GEM_TYPES.length];
+    var frostPattern = null;
+    var goals;
+    var title;
+    var subtitle;
+    if (variant === 0) {
+      frostPattern = PATTERN_CYCLE[offset % PATTERN_CYCLE.length];
+      var frostCount = countFrost(createFrostGrid(frostPattern));
+      goals = [Object.freeze({ type: 'frost', target: frostCount }), Object.freeze({ type: 'collect', color: colorA, target: 18 + Math.min(8, tier * 2) })];
+      title = 'Meister-Frost ' + offset;
+      subtitle = 'Brich den Frost und sammle Kristalle';
+    } else if (variant === 1) {
+      goals = [Object.freeze({ type: 'collect', color: colorA, target: 22 + Math.min(10, tier * 2) }), Object.freeze({ type: 'collect', color: colorB, target: 22 + Math.min(10, tier * 2) })];
+      title = 'Meister-Ernte ' + offset;
+      subtitle = 'Zwei seltene Kristallfarben im Fokus';
+    } else if (variant === 2) {
+      goals = [Object.freeze({ type: 'specials', target: 5 + Math.min(4, tier) }), Object.freeze({ type: 'score', target: baseScore })];
+      title = 'Meister-Funken ' + offset;
+      subtitle = 'Zünde Spezialjuwelen für hohe Serien';
+    } else {
+      frostPattern = PATTERN_CYCLE[(offset + 2) % PATTERN_CYCLE.length];
+      var bossFrost = countFrost(createFrostGrid(frostPattern));
+      goals = [Object.freeze({ type: 'frost', target: bossFrost }), Object.freeze({ type: 'score', target: baseScore + 1500 })];
+      title = 'Meister-Prüfung ' + offset;
+      subtitle = 'Frost und Punkte zugleich meistern';
+    }
+    return Object.freeze({
+      id: num,
+      chapter: 5,
+      title: title,
+      subtitle: subtitle,
+      moves: 26 + (variant === 3 ? 2 : 0),
+      colorCount: variant === 2 ? 5 : 6,
+      target: baseScore,
+      stars: Object.freeze([baseScore, baseScore + 5500, baseScore + 11500]),
+      goals: Object.freeze(goals),
+      frostPattern: frostPattern,
+      reward: BOOSTERS[offset % BOOSTERS.length],
+      isBoss: variant === 3
+    });
+  }
+
+  function getGardenRank(totalStars) {
+    var stars = Math.max(0, Math.floor(Number(totalStars) || 0));
+    var current = GARDEN_RANKS[0];
+    for (var i = 0; i < GARDEN_RANKS.length; i++) {
+      if (stars >= GARDEN_RANKS[i].minStars) current = GARDEN_RANKS[i];
+    }
+    return current;
+  }
+
+  function nextStarChest(totalStars, claimedIds) {
+    var stars = Math.max(0, Math.floor(Number(totalStars) || 0));
+    var claimed = new Set(Array.isArray(claimedIds) ? claimedIds : []);
+    for (var i = 0; i < STAR_CHESTS.length; i++) {
+      if (!claimed.has(STAR_CHESTS[i].id)) {
+        return { chest: STAR_CHESTS[i], ready: stars >= STAR_CHESTS[i].stars, remaining: Math.max(0, STAR_CHESTS[i].stars - stars) };
+      }
+    }
+    return null;
+  }
+
+  function streakPerks(streak) {
+    var s = Math.max(0, Math.floor(Number(streak) || 0));
+    if (s <= 0) return Object.freeze({ startCharge: 0, startSpecials: Object.freeze([]) });
+    if (s === 1) return Object.freeze({ startCharge: 1, startSpecials: Object.freeze([]) });
+    if (s === 2) return Object.freeze({ startCharge: 2, startSpecials: Object.freeze(['row']) });
+    return Object.freeze({ startCharge: 3, startSpecials: Object.freeze(['row', 'bomb']) });
+  }
+
+  function applyStreakPerks(board, streak, random) {
+    var perks = streakPerks(streak);
+    var next = cloneBoard(board);
+    var placed = [];
+    if (!perks.startSpecials.length) return { board: next, placed: placed, startCharge: perks.startCharge };
+    var size = dimensions(next);
+    var candidates = [];
+    for (var r = 1; r < size.rows - 1; r++) {
+      for (var c = 1; c < size.cols - 1; c++) {
+        if (next[r][c] && !next[r][c].special) candidates.push({ row: r, col: c });
+      }
+    }
+    for (var i = 0; i < perks.startSpecials.length && candidates.length; i++) {
+      var pickIndex = Math.floor(safeRandom(random) * candidates.length);
+      var pos = candidates.splice(pickIndex, 1)[0];
+      var special = perks.startSpecials[i];
+      next[pos.row][pos.col] = makeGem(next[pos.row][pos.col].color, special);
+      placed.push({ row: pos.row, col: pos.col, special: special });
+    }
+    return { board: next, placed: placed, startCharge: perks.startCharge };
+  }
+
+  function evaluateGoals(level, progress, score, frostRemaining) {
+    var goals = (level && level.goals) || [{ type: 'score', target: CONFIG.target }];
+    var prog = progress || {};
+    var collected = prog.collected || {};
+    var items = goals.map(function (goal) {
+      var current = 0;
+      if (goal.type === 'score') current = Math.max(0, Math.floor(Number(score) || 0));
+      else if (goal.type === 'collect') current = Math.max(0, Math.floor(Number(collected[goal.color]) || 0));
+      else if (goal.type === 'frost') current = Math.max(0, goal.target - Math.max(0, Math.floor(Number(frostRemaining) || 0)));
+      else if (goal.type === 'specials') current = Math.max(0, Math.floor(Number(prog.specialsTriggered) || 0));
+      return {
+        type: goal.type,
+        color: goal.color || null,
+        current: Math.min(goal.target, current),
+        rawCurrent: current,
+        target: goal.target,
+        done: current >= goal.target
+      };
+    });
+    return {
+      items: items,
+      allDone: items.every(function (item) { return item.done; })
+    };
+  }
+
+  function computeStars(level, finalScore, won) {
+    if (!won) return 0;
+    var thresholds = (level && level.stars) || [CONFIG.target, CONFIG.target + 4000, CONFIG.target + 9000];
+    if (finalScore >= thresholds[2]) return 3;
+    if (finalScore >= thresholds[1]) return 2;
+    return 1;
+  }
 
   function safeRandom(random) {
     var value = typeof random === 'function' ? Number(random()) : Math.random();
@@ -451,6 +769,8 @@
     var defaultCause = Number.isInteger(extra.defaultCause) ? extra.defaultCause : -1;
     var before = cloneBoard(board);
     var afterClear = cloneBoard(board);
+    var afterFrost = extra.frost ? cloneFrost(extra.frost) : null;
+    var frostBroken = [];
     var cleared = [];
     var collected = [];
     detail.keys.forEach(function (cellKey) {
@@ -467,17 +787,27 @@
         });
         if (gem.treasure) collected.push({ row: cell.row, col: cell.col, treasure: gem.treasure });
       }
+      if (afterFrost && afterFrost[cell.row] && afterFrost[cell.row][cell.col] > 0) {
+        var beforeFrost = afterFrost[cell.row][cell.col];
+        afterFrost[cell.row][cell.col] = beforeFrost - 1;
+        frostBroken.push({ row: cell.row, col: cell.col, before: beforeFrost, after: beforeFrost - 1, delay: detail.times.get(cellKey) || 0 });
+      }
       afterClear[cell.row][cell.col] = null;
     });
     for (var i = 0; i < creations.length; i++) {
       var source = board[creations[i].row][creations[i].col];
       if (source && source.treasure) collected.push({ row: creations[i].row, col: creations[i].col, treasure: source.treasure });
+      if (afterFrost && afterFrost[creations[i].row] && afterFrost[creations[i].row][creations[i].col] > 0) {
+        var prevF = afterFrost[creations[i].row][creations[i].col];
+        afterFrost[creations[i].row][creations[i].col] = prevF - 1;
+        frostBroken.push({ row: creations[i].row, col: creations[i].col, before: prevF, after: prevF - 1, delay: 0 });
+      }
       afterClear[creations[i].row][creations[i].col] = cloneGem(creations[i].gem);
     }
     var collapse = collapseAndRefillDetailed(afterClear, random, colorCount, extra.treasure);
     var afterFall = collapse.board;
     var specialTriggers = cleared.filter(function (cell) { return !!cell.gem.special; }).length;
-    var points = cleared.length * 60 * cascade + specialTriggers * 120 + creations.length * 90;
+    var points = cleared.length * 60 * cascade + specialTriggers * 120 + creations.length * 90 + frostBroken.length * 100;
     return {
       cascade: cascade,
       matched: (matchedCells || []).map(function (cell) { return { row: cell.row, col: cell.col }; }),
@@ -485,6 +815,8 @@
       created: creations.map(function (creation) { return { row: creation.row, col: creation.col, gem: cloneGem(creation.gem) }; }),
       activations: preActivations.concat(detail.activations),
       collected: collected,
+      frostBroken: frostBroken,
+      afterFrost: afterFrost,
       before: before,
       afterClear: afterClear,
       afterFall: afterFall,
@@ -580,6 +912,7 @@
     if (!isProductiveSwap(board, from, to, allowRemote)) return { valid: false, reason: 'no-match', board: cloneBoard(board), steps: [], score: 0 };
 
     var work = swapCells(board, from, to);
+    var workFrost = options.frost ? cloneFrost(options.frost) : null;
     var steps = [];
     var cascade = 1;
     var firstGem = work[from.row][from.col];
@@ -599,30 +932,33 @@
         consumed: consumed,
         activations: [prismActivation],
         defaultCause: 0,
-        treasure: options.treasure
+        treasure: options.treasure,
+        frost: workFrost
       });
       steps.push(prismStep);
       work = prismStep.afterFall;
+      workFrost = prismStep.afterFrost;
       cascade++;
     }
 
-    var settled = settleCascades(work, steps, cascade, [to, from], random, colorCount, options.treasure);
+    var settled = settleCascades(work, steps, cascade, [to, from], random, colorCount, options.treasure, workFrost);
     return Object.assign(summarizeTurn(settled, steps), {
       swapped: { from: { row: from.row, col: from.col }, to: { row: to.row, col: to.col } },
       usedPower: allowRemote && !isAdjacent(from, to)
     });
   }
 
-  function settleCascades(work, steps, cascade, preferredFirst, random, colorCount, treasure) {
+  function settleCascades(work, steps, cascade, preferredFirst, random, colorCount, treasure, workFrost) {
     var matches = findMatches(work);
     var guard = 0;
     while (matches.cells.length && guard++ < 40) {
       var preferred = cascade === 1 ? preferredFirst : [];
       var creations = planCreations(work, matches, preferred);
       var initialKeys = new Set(matches.cells.map(function (cell) { return key(cell.row, cell.col); }));
-      var step = createClearStep(work, initialKeys, creations, cascade, random, colorCount, matches.cells, { treasure: treasure });
+      var step = createClearStep(work, initialKeys, creations, cascade, random, colorCount, matches.cells, { treasure: treasure, frost: workFrost });
       steps.push(step);
       work = step.afterFall;
+      workFrost = step.afterFrost;
       cascade++;
       matches = findMatches(work);
     }
@@ -636,7 +972,7 @@
       reshuffled = true;
       preserved = shuffleResult.preserved;
     }
-    return { board: work, reshuffled: reshuffled, preserved: preserved };
+    return { board: work, frost: workFrost, reshuffled: reshuffled, preserved: preserved };
   }
 
   function summarizeTurn(settled, steps) {
@@ -644,6 +980,8 @@
       valid: true,
       reason: null,
       board: cloneBoard(settled.board),
+      frost: settled.frost ? cloneFrost(settled.frost) : null,
+      frostBroken: steps.reduce(function (sum, step) { return sum + (step.frostBroken ? step.frostBroken.length : 0); }, 0),
       steps: steps,
       score: steps.reduce(function (sum, step) { return sum + step.score; }, 0),
       cleared: steps.reduce(function (sum, step) { return sum + step.cleared.length; }, 0),
@@ -667,6 +1005,7 @@
     if (!gem) return invalid('empty');
 
     var work = cloneBoard(board);
+    var workFrost = options.frost ? cloneFrost(options.frost) : null;
     var plan = boosterClearKeys(work, type, target);
     var activation = { row: target.row, col: target.col, special: type, booster: true, color: gem.color, time: 0, targetColor: plan.targetColor };
     var consumed = type === 'color' && gem.special === 'prism' ? new Set([key(target.row, target.col)]) : undefined;
@@ -675,10 +1014,11 @@
       consumed: consumed,
       activations: [activation],
       defaultCause: 0,
-      treasure: options.treasure
+      treasure: options.treasure,
+      frost: workFrost
     });
     steps.push(first);
-    var settled = settleCascades(first.afterFall, steps, 2, [], random, colorCount, options.treasure);
+    var settled = settleCascades(first.afterFall, steps, 2, [], random, colorCount, options.treasure, first.afterFrost);
     return Object.assign(summarizeTurn(settled, steps), {
       booster: { type: type, row: target.row, col: target.col },
       usedPower: false
@@ -696,6 +1036,24 @@
     SPECIALS: SPECIALS,
     BOOSTERS: BOOSTERS,
     CONFIG: CONFIG,
+    FROST_MAX: FROST_MAX,
+    MOVE_BONUS_POINTS: MOVE_BONUS_POINTS,
+    CHAPTERS: CHAPTERS,
+    FROST_PATTERNS: FROST_PATTERNS,
+    LEVELS: LEVELS,
+    STAR_CHESTS: STAR_CHESTS,
+    GARDEN_RANKS: GARDEN_RANKS,
+    TROPHIES: TROPHIES,
+    getLevel: getLevel,
+    getGardenRank: getGardenRank,
+    nextStarChest: nextStarChest,
+    streakPerks: streakPerks,
+    applyStreakPerks: applyStreakPerks,
+    createFrostGrid: createFrostGrid,
+    cloneFrost: cloneFrost,
+    countFrost: countFrost,
+    evaluateGoals: evaluateGoals,
+    computeStars: computeStars,
     seededRandom: seededRandom,
     makeGem: makeGem,
     cloneGem: cloneGem,

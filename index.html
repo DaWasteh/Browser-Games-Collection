@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Browser Games Collection</title>
-  <meta name="description" content="Eine Sammlung von 20 Browser-Spielen für PC, Tablet und Smartphone – direkt im Browser spielbar, mit lokal gespeicherten Bestwerten.">
+  <meta name="description" content="Eine Sammlung von 21 Browser-Spielen für PC, Tablet und Smartphone – direkt im Browser spielbar, mit lokal gespeicherten Bestwerten.">
   <script src="shared/game-shell.js"></script>
   <script src="shared/game-scores.js"></script>
   <script src="shared/game-audio.js"></script>
@@ -269,9 +269,9 @@
 <body>
   <header>
     <h1>🕹️ Browser <span class="neon">Games</span> Collection</h1>
-    <p>20 Spiele direkt im Browser – für Desktop, Ultrawide, Tablet und Smartphone.</p>
+    <p>21 Spiele direkt im Browser – für Desktop, Ultrawide, Tablet und Smartphone.</p>
     <p class="stats-row">
-      <span><strong>20</strong> Spiele</span>
+      <span><strong>21</strong> Spiele</span>
       <span class="sep" aria-hidden="true">·</span>
       <span>Maus, Tastatur &amp; Touch</span>
       <span class="sep" aria-hidden="true">·</span>
@@ -305,6 +305,12 @@
       <div class="card-head"><span class="icon">♠️</span><span class="badges"><span class="badge">Karten</span></span></div>
       <h2>Panndike Solitär</h2>
       <p>Klondike-Solitär mit Zieh-1- und Zieh-3-Regel, täglichem Gemeinschaftsdeal, Hinweisen und sicheren Fundamentzügen.</p>
+      <div class="card-foot"><span class="play">▶ Spielen</span><span class="card-score" hidden></span></div>
+    </a>
+    <a class="card" href="doppel-solitaer/index.html" data-game-id="doppel-solitaer" data-category="karten" data-tags="doppel solitär klondike 104 karten zwei decks patience tagesdeal">
+      <div class="card-head"><span class="icon">♦️</span><span class="badges"><span class="badge new">Neu</span><span class="badge">Karten</span></span></div>
+      <h2>Doppel-Solitär</h2>
+      <p>Doppel-Klondike mit 104 Karten, neun Spalten, acht Fundamenten, Ein-Klick-Zug, Hinweisen und Tagesdeal.</p>
       <div class="card-foot"><span class="play">▶ Spielen</span><span class="card-score" hidden></span></div>
     </a>
     <a class="card" href="pandataire/index.html" data-game-id="pandataire" data-category="karten" data-tags="solitaire tripeaks golf pyramid karten">
@@ -367,10 +373,10 @@
       <p>Bubble Shooter mit Bandenschüssen, fallenden Gruppen und aufladbarer Bambusblase.</p>
       <div class="card-foot"><span class="play">▶ Spielen</span><span class="card-score" hidden></span></div>
     </a>
-    <a class="card" href="des-pandas-juwelen/index.html" data-game-id="des-pandas-juwelen" data-category="puzzle" data-tags="match 3 juwelen kaskaden panda booster schatzbeutel">
+    <a class="card" href="des-pandas-juwelen/index.html" data-game-id="des-pandas-juwelen" data-category="puzzle" data-tags="match 3 juwelen kaskaden panda booster schatzbeutel level frost sterne truhen">
       <div class="card-head"><span class="icon">💎</span><span class="badges"><span class="badge">Puzzle</span></span></div>
       <h2>Des Pandas Juwelen</h2>
-      <p>Match-3-Rätsel mit Kaskaden, Spezialjuwelen, sammelbaren Boostern im Schatzbeutel und Fern-Tausch.</p>
+      <p>Match-3-Abenteuer durch 20+ Garten-Level mit Kristallfrost, Sammelzielen, 3-Sterne-Wertung, Schatztruhen, Siegesserien und Boostern.</p>
       <div class="card-foot"><span class="play">▶ Spielen</span><span class="card-score" hidden></span></div>
     </a>
     <a class="card" href="sandgame/sand_game.html" data-game-id="sandgame" data-category="klassiker" data-tags="simulation physik sandbox webgl">
@@ -419,7 +425,7 @@
   <p class="empty" id="empty" hidden>Kein Spiel passt zu dieser Suche.</p>
 
   <footer>
-    <p><strong>Version 2.8</strong> · Alle Spielstände und Bestwerte bleiben lokal in deinem Browser.
+    <p><strong>Version 2.9</strong> · Alle Spielstände und Bestwerte bleiben lokal in deinem Browser.
        Quellcode auf <a href="https://github.com/DaWasteh/Browser-Games-Collection">GitHub</a>.</p>
   </footer>
 
@@ -461,6 +467,9 @@
             if (s && s.highScore > 0) return `Bestwert ${Number(s.highScore).toLocaleString('de-DE')}`;
           } else if (gameId === 'panndike') {
             const s = readJson('panndike-stats-v1');
+            if (s && (s.bestScore > 0 || s.wins > 0)) return `Bestwert ${Number(s.bestScore || 0).toLocaleString('de-DE')} · ${s.wins || 0} Siege`;
+          } else if (gameId === 'doppel-solitaer') {
+            const s = readJson('doppel-solitaer-stats-v1');
             if (s && (s.bestScore > 0 || s.wins > 0)) return `Bestwert ${Number(s.bestScore || 0).toLocaleString('de-DE')} · ${s.wins || 0} Siege`;
           } else if (gameId === 'texttl') {
             const s = readJson('texttl_stats');

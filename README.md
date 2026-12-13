@@ -13,6 +13,7 @@ ohne Server, Frameworks oder Build-Prozess. Einfach öffnen und spielen.
 |---|---|---|
 | ✏️ **Pandakreuzwort** | [`pandakreuzwort/`](pandakreuzwort/) | Verbindet Deutsch und Bairisch in einem Kreuzworträtsel – über 5.100 Begriffe, Tagesrätsel, Lösungswort und vier Stufen |
 | ♠️ **Panndike Solitär** | [`panndike/`](panndike/) | Klondike-Solitär mit Zieh-1/3, Tagesdeal, Hinweisen, sicheren Fundamentzügen und Bestwerten |
+| ♦️ **Doppel-Solitär** | [`doppel-solitaer/`](doppel-solitaer/) | Doppel-Klondike mit zwei Decks (104 Karten), neun Spalten, acht Fundamenten, Ein-Klick-Zug, Hinweisen und Tagesdeal |
 | 🃏 **Pandataire** | [`pandataire/`](pandataire/) | Drei Solitär-Varianten in einem Spiel: TriPeaks, Golf und Pyramid mit lösbaren Deals |
 | 🕷️ **Panda Spider** | [`panda-spider/`](panda-spider/) | Spider-Solitär mit einer, zwei oder vier Farben und acht Zielsequenzen |
 | ♥️ **PandaCell** | [`pandacell/`](pandacell/) | FreeCell mit vier freien Ablagefeldern, Deal-Nummern und Mehrfachzügen |
@@ -23,7 +24,7 @@ ohne Server, Frameworks oder Build-Prozess. Einfach öffnen und spielen.
 | 🏓 **Pong** | [`pong/`](pong/) | Schlägerduell bis fünf Punkte – gegen die KI in drei Stufen oder zu zweit am Gerät |
 | ☄️ **Asteroids** | [`asteroids/`](asteroids/) | Weltraum-Arcade im Vektorstil mit vier Waffen, UFOs, Upgrades und begrenztem Treibstoff |
 | 🫧 **Panda: Jäger der Blasen** | [`panda-bubbles/`](panda-bubbles/) | Bubble Shooter mit Bandenschüssen, fallenden Gruppen und Bambusblase |
-| 💎 **Des Pandas Juwelen** | [`des-pandas-juwelen/`](des-pandas-juwelen/) | Match-3-Rätsel mit Kaskaden, Spezialjuwelen, Boostern und Fern-Tausch |
+| 💎 **Des Pandas Juwelen** | [`des-pandas-juwelen/`](des-pandas-juwelen/) | Match-3-Abenteuer mit 20+ Garten-Leveln, Kristallfrost, Sammelzielen, 3-Sterne-Wertung, Schatztruhen, Siegesserien und Boostern |
 | ⏳ **Sand Game** | [`sandgame/`](sandgame/) | Partikel-Sandbox mit Physik, Chemie, Feuer, Wasser, Pflanzen und Wetter |
 | 🦠 **Game of Life** | [`game-of-life/`](game-of-life/) | Conways zellulärer Automat mit Vorlagen, Zykluserkennung und Zoom |
 | 🐼 **Panda Lemmings** | [`panda-lemmings/`](panda-lemmings/) | Führe deine Pandas mit Kletterern, Brückenbauern, Grabern und Blockern durch zehn Level |
@@ -49,7 +50,7 @@ git clone https://github.com/DaWasteh/Browser-Games-Collection.git
 ## ✅ Tests
 
 Die browserbasierten Smoke-Tests benötigen **Node.js 22 oder neuer** sowie eine lokale
-Installation von Chrome, Edge oder Chromium. Gemeinsam prüfen sie alle 20 Spiele in
+Installation von Chrome, Edge oder Chromium. Gemeinsam prüfen sie alle 21 Spiele in
 vierzehn Phone-, Landscape-, Tablet- (inkl. 1024×640-Querformat), Desktop-, Widescreen- und
 Ultrawide-Viewports (DPR 1–3): Boot,
 Laufzeitfehler, Navigation, Overflow, Kontrast, Zielgrößen, Tastatur-/Touch-Bedienung,
@@ -65,6 +66,7 @@ node des-pandas-juwelen/smoke-test.cjs
 node pandataire/smoke-test.cjs
 node pahjong/smoke-test.cjs
 node panndike/smoke-test.cjs
+node doppel-solitaer/smoke-test.cjs
 node panda-lemmings/smoke-test.cjs
 node tetris/smoke-test.cjs
 node minenraeumkommando-foxtrott/smoke-test.cjs
@@ -80,6 +82,39 @@ Gloamdeep bringt zusätzlich eigene Browser-Tests mit: `node gloamdeep/tests/smo
 (21 Schritte mit echten Tastatur-/Mausereignissen durch Dorf, Händler, Truhe, Kampf, zehn
 Etagen und Wächter) und `node gloamdeep/tests/soak.mjs` (Bot kämpft beschleunigt durch
 20 Etagen inklusive aller vier Wächter).
+
+## ✨ Neu in v2.9
+
+### Neues Spiel: ♦️ Doppel-Solitär (104 Karten)
+
+- **Echtes Doppel-Klondike (wie auf 50PLUS & Co.):** Zwei vollständige Kartendecks (104 Karten),
+  neun Tableau-Spalten im klassischen Treppenaufbau (45 Karten), 59 Karten im Talon und acht
+  flexible Fundamente (jedes Ass darf auf einen beliebigen freien Zielstapel).
+- **Besonders komfortabel zu bedienen:**
+  - **Drag & Drop** mit echter Kartenvorschau, **Antippen + Ziel wählen** mit goldener
+    Zielhervorhebung sowie **Doppelklick/Doppeltippen** direkt aufs Fundament oder beste Tableau-Feld.
+  - Zuschaltbarer **☝️ Ein-Klick-Zug** (`E`): ein einzelner Klick bewegt jede passende Karte oder
+    Folge sofort an ihr bestes Ziel.
+  - **✨ Alle aufräumen** (`A`): sobald alle verdeckten Karten aufgedeckt sind, räumt ein Klick alle
+    verbleibenden Karten auf die acht Fundamente.
+  - **Zieh 1** (Standard) oder **Zieh 3**, reproduzierbare Deal-Codes, **☀ Tagesdeal**, 400-fach
+    Rückgängig (`U`), schleifenfreie Hinweise (`H`), automatisches Speichern, vierfarbiges Deck und
+    Kontrast-/Nacht-Ansicht.
+
+### 💎 Des Pandas Juwelen: 20+ Garten-Level, Kristallfrost & Motivationssystem
+
+- **Reise durch 4 Kapitel (20 handgefertigte Level) + endlose Meister-Level (21+):**
+  Abwechslungsreiche Missionen aus **Punktezielen**, **Kristall-Sammelzielen**, **Spezialjuwelen-Aufgaben**
+  und neuem **einfachem & doppeltem Kristallfrost** (`❄` / `❄❄`), der beim Abräumen sichtbar zerspringt.
+- **Echte Weiter-Spiel-Anreize:**
+  - **3-Sterne-Wertung** pro Level mit sichtbaren Stern-Markierungen am Fortschrittsbalken und
+    **Restzug-Bonus** (`+350` Punkte je übrigem Zug).
+  - **🎁 Sternen-Truhen** (`6`, `15`, `25`, `38`, `50`, `60 ★`) voller Booster für den Schatzbeutel
+    sowie **Erst-Sieg-Belohnungen** pro Level.
+  - **🔥 Siegesserien-Boni:** Siege in Folge lassen das nächste Level direkt mit vorgeladener
+    Panda-Pfote sowie freien Start-Linienjuwelen und Pfotenbomben beginnen.
+  - **🏅 Garten-Ränge & 6 Trophäen** in der neuen **🗺️ Level-Karte** (inkl. jederzeit wählbarer
+    *Klassik-Runde* mit 9.000 Punkten).
 
 ## ✨ Neu in v2.8
 

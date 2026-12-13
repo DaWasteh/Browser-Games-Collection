@@ -11,7 +11,7 @@ if (nodeMajor < 22 || typeof fetch !== 'function' || typeof WebSocket !== 'funct
 }
 
 const repoRoot = resolve(fileURLToPath(new URL('.', import.meta.url)));
-const games = ['panda-bubbles', 'des-pandas-juwelen', 'panda-spider', 'pandacell', 'pandadoku', 'pandakreuzwort', 'pandataire', 'panndike', 'texttl', 'pahjong'];
+const games = ['panda-bubbles', 'des-pandas-juwelen', 'panda-spider', 'pandacell', 'pandadoku', 'pandakreuzwort', 'pandataire', 'panndike', 'doppel-solitaer', 'texttl', 'pahjong'];
 const mime = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],
@@ -320,7 +320,7 @@ try {
       picker.dispatchEvent(new Event('change', { bubbles: true }));
     })()`);
 
-    if (game === 'panda-spider' || game === 'pandacell' || game === 'panndike') {
+    if (game === 'panda-spider' || game === 'pandacell' || game === 'panndike' || game === 'doppel-solitaer') {
       const focusKept = await evaluate(`(() => {
         const card = document.querySelector('.card:not(:disabled):not(.face-down)');
         if (!card) return false;
@@ -521,10 +521,10 @@ try {
       await cdp.send('Emulation.setEmulatedMedia', { media: 'screen', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
       await delay(40);
       const jewels = await evaluate(`(async () => {
-        PandaJewels.newGame('browser-check');
+        PandaJewels.startClassic('browser-check');
         const initial = PandaJewels.getState();
         const signature = JewelsLogic.boardSignature(initial.board);
-        PandaJewels.newGame('browser-check');
+        PandaJewels.startClassic('browser-check');
         const deterministic = signature === JewelsLogic.boardSignature(PandaJewels.getState().board);
         const roving = document.querySelectorAll('#board .cell[tabindex="0"]').length;
         const firstCell = document.querySelector('#board .cell');
@@ -603,7 +603,7 @@ try {
         const audioMute = !muted.sound && muted.audioMuted && PandaJewels.getState().sound;
 
         // v2.5: sichtbare Spezialsteine, Wirkungsbereich-Vorschau und Schatzbeutel-Booster.
-        PandaJewels.newGame('booster-check');
+        PandaJewels.startClassic('booster-check');
         const boosterBoard = PandaJewels.getState().board;
         boosterBoard[2][2].special = 'row';
         boosterBoard[6][6].treasure = 'cross';
@@ -637,7 +637,7 @@ try {
         const emptyRefused = emptySlot ? !PandaJewels.toggleBooster(emptySlot[0]) && PandaJewels.getState().boosterMode === null : true;
 
         async function playRound(seed) {
-          PandaJewels.newGame(seed);
+          PandaJewels.startClassic(seed);
           for (let turn = 0; turn < 30 && PandaJewels.getState().status === 'playing'; turn++) {
             const roundState = PandaJewels.getState();
             const move = JewelsLogic.findValidMoves(roundState.board)[0];
@@ -659,6 +659,43 @@ try {
         }
         const lossBranch = await playRound('outcome-0');
         const winBranch = await playRound('outcome-5');
+
+        // v2.9: Level-Reise, Frostplatten, Sammelziele, Sterne, Level-Karte & Freischaltung.
+        PandaJewels.startLevel(3, 'frost-smoke');
+        const frostBefore = PandaJewels.getState().frostRemaining;
+        const frostCellsRendered = document.querySelectorAll('#board .cell.frost-1').length;
+        // Sicherstellen, dass ein Hammer bereitliegt, und Frostplatte bei (2,3) aufbrechen.
+        if (PandaJewels.getState().boosters.hammer < 1) {
+          const b = PandaJewels.getState().board;
+          b[0][0].treasure = 'hammer';
+          PandaJewels.loadBoard(b);
+        }
+        const frostMove = await PandaJewels.useBooster('hammer', { row: 2, col: 3 });
+        const frostAfter = PandaJewels.getState().frostRemaining;
+
+        PandaJewels.startLevel(1, 'level1-win-smoke');
+        for (let turn = 0; turn < 25 && PandaJewels.getState().status === 'playing'; turn++) {
+          const st = PandaJewels.getState();
+          const mv = JewelsLogic.findValidMoves(st.board)[0];
+          await PandaJewels.swap(mv.from, mv.to);
+        }
+        const lvl1Ended = PandaJewels.getState();
+        const lvl1ResultNextVisible = !document.querySelector('#result-next-btn').hidden;
+        const lvl1StarsEarned = document.querySelectorAll('#result-stars .earned').length;
+
+        PandaJewels.openLevelMap();
+        const mapVisible = !document.querySelector('#level-modal').hidden;
+        const mapTiles = document.querySelectorAll('#map-chapters .level-tile').length;
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        const mapClosedOnEsc = document.querySelector('#level-modal').hidden;
+
+        const levelJourneyReport = {
+          frostRendered: frostBefore === 12 && frostCellsRendered === 12,
+          frostBroken: (frostMove ? frostAfter < frostBefore : true),
+          lvl1Won: lvl1Ended.status === 'won' && lvl1Ended.progress.maxUnlocked >= 2 && lvl1Ended.totalStars >= 1,
+          lvl1StarsAndNext: lvl1ResultNextVisible && lvl1StarsEarned >= 1,
+          mapWorked: mapVisible && mapTiles === 20 && mapClosedOnEsc
+        };
 
         const controlsTallEnough = [...document.querySelectorAll('.panda-power button, .controls button')].every(button => button.getBoundingClientRect().height >= 44);
         const smallestCell = Math.min(...[...document.querySelectorAll('#board .cell')].map(cell => cell.getBoundingClientRect().width));
@@ -685,6 +722,7 @@ try {
           emptyRefused,
           lossBranch,
           winBranch,
+          levelJourneyReport,
           controlsTallEnough,
           smallestCell,
           gridStructure: gridRows.length === 8 && gridRows.every(row => row.querySelectorAll(':scope > [role="gridcell"]').length === 8),
@@ -694,7 +732,7 @@ try {
       await cdp.send('Emulation.setEmulatedMedia', { media: 'screen', features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
       await delay(40);
       const comboAnimation = await evaluate(`(async () => {
-        PandaJewels.newGame('combo-4');
+        PandaJewels.startClassic('combo-4');
         const move = JewelsLogic.findValidMoves(PandaJewels.getState().board)[0];
         const turn = PandaJewels.swap(move.from, move.to);
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -742,6 +780,7 @@ try {
         jewels.winBranch.status === 'won' && jewels.winBranch.score >= jewels.winBranch.target && jewels.winBranch.boardEmpty &&
         jewels.winBranch.resultVisible && jewels.winBranch.bannerVisible && jewels.winBranch.comboHidden && jewels.winBranch.transientCells === 0 && jewels.winBranch.terminalMessage,
         `des-pandas-juwelen: terminal win/loss branches failed ${JSON.stringify({ loss: jewels.lossBranch, win: jewels.winBranch })}`);
+      assert(Object.values(jewels.levelJourneyReport).every(Boolean), `des-pandas-juwelen: level campaign/frost/map failed ${JSON.stringify(jewels.levelJourneyReport)}`);
       assert(jewels.finalStable && jewels.controlsTallEnough && jewels.smallestCell >= 36 && jewels.gridStructure && jewels.ariaLabels, `des-pandas-juwelen: stable/responsive/a11y contract failed ${JSON.stringify(jewels)}`);
     }
 
@@ -1344,6 +1383,152 @@ try {
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
     }
 
+    if (game === 'doppel-solitaer') {
+      const dbl = await evaluate(`(() => {
+        DoppelSolitaer.setOneClick(false);
+        DoppelSolitaer.newGame({ seed: 'doppel-smoke-deal', drawCount: 3, dealType: 'random' });
+        const signature = state => JSON.stringify({
+          tableau: state.tableau.map(column => column.map(card => card.id)),
+          stock: state.stock.map(card => card.id)
+        });
+        const before = DoppelSolitaer.getState();
+        document.getElementById('stock').click();
+        const afterDraw = DoppelSolitaer.getState();
+        const drawLocked = document.getElementById('draw-mode').disabled;
+        DoppelSolitaer.restart();
+        const restarted = DoppelSolitaer.getState();
+
+        // Standard-Klick wählt aus und hebt bei zweitem Klick wieder auf.
+        const topCardOfCol0 = document.querySelector('#tableau .column:nth-child(1) .card:last-child');
+        if (!topCardOfCol0) return { ok: false, reason: 'no top card' };
+        topCardOfCol0.focus();
+        topCardOfCol0.click();
+        const selectedAfterFirst = !!document.querySelector('#tableau .column:nth-child(1) .card:last-child.selected');
+        document.querySelector('#tableau .column:nth-child(1) .card:last-child').click();
+        const stillSelected = !!document.querySelector('#tableau .column:nth-child(1) .card:last-child.selected');
+        const deselectMessage = document.getElementById('message').textContent;
+
+        // Ein-Klick-Schalter lässt sich per Button umschalten und bewegt ein Ass (Spalte 8) sofort aufs Fundament.
+        const oneClickBtn = document.getElementById('one-click');
+        oneClickBtn.click();
+        const oneClickActive = oneClickBtn.getAttribute('aria-pressed') === 'true' && DoppelSolitaer.getState().oneClickMode === true;
+        const aceCard = document.querySelector('#tableau .column:nth-child(8) .card:last-child');
+        if (aceCard) aceCard.click();
+        const aceMovedToFoundation = DoppelSolitaer.getState().foundations.some(pile => pile.length === 1 && pile[0].rank === 1);
+        oneClickBtn.click();
+        const oneClickOff = oneClickBtn.getAttribute('aria-pressed') === 'false' && DoppelSolitaer.getState().oneClickMode === false;
+
+        const tableRect = document.querySelector('.game-table').getBoundingClientRect();
+        const columns = [...document.querySelectorAll('#tableau .column')].map(column => column.getBoundingClientRect());
+        const foundations = [...document.querySelectorAll('#foundations .foundation')].map(f => f.getBoundingClientRect());
+        const guideRect = document.querySelector('.guide').getBoundingClientRect();
+        const lastCardBottom = Math.max(...[...document.querySelectorAll('#tableau .card')].map(card => card.getBoundingClientRect().bottom));
+
+        DoppelSolitaer.newGame({ seed: 'daily-2026-12-13', drawCount: 1, dealType: 'daily' });
+        const restoredDailyLabel = document.getElementById('deal-code').textContent;
+        const restoredDailyMessage = document.getElementById('message').textContent;
+
+        DoppelSolitaer.newGame({ seed: 'doppel-modal-test', drawCount: 1, dealType: 'random' });
+        document.getElementById('stock').click();
+        const requestButton = document.getElementById('new-game');
+        requestButton.focus();
+        requestButton.click();
+        const beforeBlocked = DoppelSolitaer.getState();
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', bubbles: true, cancelable: true }));
+        const afterBlocked = DoppelSolitaer.getState();
+        const shortcutBlockedByModal = !document.getElementById('confirm').hidden && beforeBlocked.moves === afterBlocked.moves && beforeBlocked.stock.length === afterBlocked.stock.length;
+        document.getElementById('confirm-cancel').focus();
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        const escapeClosedAndRestored = document.getElementById('confirm').hidden && document.activeElement === requestButton;
+
+        return {
+          ok: true,
+          totalCards: before.tableau.flat().length + before.stock.length,
+          tableauCount: before.tableau.flat().length,
+          stockCount: before.stock.length,
+          deterministicRestart: signature(before) === signature(restarted),
+          drawCount: afterDraw.drawCount,
+          wasteCount: afterDraw.waste.length,
+          drawLocked,
+          selectedAfterFirst,
+          stillSelected,
+          msg: deselectMessage,
+          oneClickActive,
+          aceMovedToFoundation,
+          oneClickOff,
+          restoredDailyDate: /12-13/.test(restoredDailyLabel) && /2026-12-13/.test(restoredDailyMessage),
+          shortcutBlockedByModal,
+          escapeClosedAndRestored,
+          allColumnsInside: columns.length === 9 && columns.every(rect => rect.left >= tableRect.left - 1 && rect.right <= tableRect.right + 1),
+          allFoundationsInside: foundations.length === 8 && foundations.every(rect => rect.left >= tableRect.left - 1 && rect.right <= tableRect.right + 1),
+          cardsBeforeGuide: lastCardBottom <= guideRect.top + 1
+        };
+      })()`);
+      assert(dbl.ok && dbl.totalCards === 104 && dbl.tableauCount === 45 && dbl.stockCount === 59, `doppel-solitaer: 104-card setup failed ${JSON.stringify(dbl)}`);
+      assert(dbl.deterministicRestart, 'doppel-solitaer: restarting did not preserve the deal');
+      assert(dbl.drawCount === 3 && dbl.wasteCount === 3 && dbl.drawLocked, 'doppel-solitaer: draw-3 rule is not fixed after the first move');
+      assert(dbl.selectedAfterFirst && !dbl.stillSelected && !/nicht möglich|nicht erlaubt/i.test(dbl.msg), `doppel-solitaer: selection/deselection failed ${JSON.stringify(dbl)}`);
+      assert(dbl.oneClickActive && dbl.aceMovedToFoundation && dbl.oneClickOff, `doppel-solitaer: Ein-Klick toggle/auto-move failed ${JSON.stringify(dbl)}`);
+      assert(dbl.restoredDailyDate, 'doppel-solitaer: daily deal date mismatch');
+      assert(dbl.shortcutBlockedByModal && dbl.escapeClosedAndRestored, 'doppel-solitaer: modal shortcut/Escape handling failed');
+      assert(dbl.allColumnsInside && dbl.allFoundationsInside && dbl.cardsBeforeGuide, `doppel-solitaer: layout bounds failed ${JSON.stringify(dbl)}`);
+
+      // Tablet-Querformat (1024×640) mit langer 20-Karten-Spalte (8 verdeckt + K..2 offen).
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 640, mobile: true, deviceScaleFactor: 2 });
+      const longStackPayload = await evaluate(`(() => {
+        const st = DoppelSolitaerEngine.createState({ seed: 'doppel-tablet-stack', drawCount: 1 });
+        const all = [...st.stock, ...st.waste, ...st.tableau.flat(), ...st.foundations.flat()];
+        const take = (suit, rank, faceUp) => {
+          const i = all.findIndex(c => c.suit === suit && c.rank === rank);
+          const [card] = all.splice(i, 1);
+          card.faceUp = faceUp;
+          return card;
+        };
+        const longCol = [
+          take('C', 1, false), take('D', 1, false), take('H', 1, false), take('S', 1, false),
+          take('C', 1, false), take('D', 1, false), take('H', 1, false), take('S', 1, false),
+          take('H', 13, true), take('S', 12, true), take('D', 11, true), take('C', 10, true),
+          take('H', 9, true), take('S', 8, true), take('D', 7, true), take('C', 6, true),
+          take('H', 5, true), take('S', 4, true), take('D', 3, true), take('C', 2, true)
+        ];
+        st.tableau = [
+          [all.pop()].map(c => ({ ...c, faceUp: true })),
+          [all.pop(), all.pop()].map((c, i) => ({ ...c, faceUp: i === 1 })),
+          [all.pop(), all.pop(), all.pop()].map((c, i) => ({ ...c, faceUp: i === 2 })),
+          [all.pop(), all.pop()].map((c, i) => ({ ...c, faceUp: i === 1 })),
+          longCol,
+          [all.pop(), all.pop(), all.pop()].map((c, i) => ({ ...c, faceUp: i === 2 })),
+          [all.pop(), all.pop(), all.pop(), all.pop()].map((c, i) => ({ ...c, faceUp: i === 3 })),
+          [all.pop(), all.pop()].map((c, i) => ({ ...c, faceUp: i === 1 })),
+          [all.pop(), all.pop(), all.pop()].map((c, i) => ({ ...c, faceUp: i === 2 }))
+        ];
+        st.stock = all.map(c => ({ ...c, faceUp: false }));
+        st.waste = [];
+        st.foundations = Array.from({ length: 8 }, () => []);
+        return JSON.stringify({ version: 1, state: st, elapsedMs: 60000, winRecorded: false });
+      })()`);
+      await navigate('index.html');
+      await evaluate(`localStorage.setItem('doppel-solitaer-save-v1', ${JSON.stringify(longStackPayload)})`);
+      await navigate('doppel-solitaer/index.html');
+      await delay(120);
+      const tabletFit = await evaluate(`(() => {
+        const table = document.querySelector('.game-table').getBoundingClientRect();
+        const stock = document.querySelector('#stock').getBoundingClientRect();
+        const col4Cards = [...document.querySelectorAll('.column[data-col="4"] .card')];
+        const lastCard = col4Cards[col4Cards.length - 1]?.getBoundingClientRect();
+        return {
+          vh: window.innerHeight,
+          count: col4Cards.length,
+          tableHeight: Math.round(table.height),
+          stockTop: Math.round(stock.top),
+          lastCardBottom: lastCard ? Math.round(lastCard.bottom) : 0,
+          fitsInViewport: table.height <= window.innerHeight && stock.top >= 0 && lastCard && (lastCard.bottom - table.top) <= window.innerHeight
+        };
+      })()`);
+      assert(tabletFit.count === 20 && tabletFit.fitsInViewport, `doppel-solitaer: 20-card tablet stack clips viewport ${JSON.stringify(tabletFit)}`);
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
+    }
+
     if (game === 'texttl') {
       const raceSafe = await evaluate(`(async () => {
         const word = TexttlLogic.dailyWord(new Date());
@@ -1508,14 +1693,15 @@ try {
       hasJewels: hrefs.includes('des-pandas-juwelen/index.html') && cards.some(card => card.textContent.includes('Des Pandas Juwelen')),
       hasAsteroids: hrefs.includes('asteroids/asteroids.html') && cards.some(card => card.textContent.includes('Asteroids')),
       hasGloamdeep: hrefs.includes('gloamdeep/index.html') && cards.some(card => card.textContent.includes('Gloamdeep') && card.dataset.category === 'action'),
+      hasDoppelSolitaer: hrefs.includes('doppel-solitaer/index.html') && cards.some(card => card.textContent.includes('Doppel-Solitär') && card.dataset.category === 'karten'),
       actionChip: !!document.querySelector('.chip[data-filter="action"]'),
       headerCount: document.querySelector('.stats-row strong')?.textContent || '',
       version: document.querySelector('footer')?.textContent || '',
       overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
     };
   })()`);
-  assert(launcher.count === 20 && launcher.unique === 20 && launcher.allTargetsLoad && launcher.headerCount === '20', `launcher: expected 20 unique loadable games ${JSON.stringify(launcher)}`);
-  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 2.8') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.actionChip && !launcher.overflow, `launcher: v2.8 integration is incomplete ${JSON.stringify(launcher)}`);
+  assert(launcher.count === 21 && launcher.unique === 21 && launcher.allTargetsLoad && launcher.headerCount === '21', `launcher: expected 21 unique loadable games ${JSON.stringify(launcher)}`);
+  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 2.9') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.hasDoppelSolitaer && launcher.actionChip && !launcher.overflow, `launcher: v2.9 integration is incomplete ${JSON.stringify(launcher)}`);
 
   // v1.9: Kategorie-Chips, Suche und Ton-Schalter des Launchers.
   const launcherFilters = await evaluate(`(async () => {
@@ -1545,7 +1731,7 @@ try {
     if (sound) sound.click();
     return { cardsOnly, chipPressed, searched, emptyShown, restored, soundToggle: !!sound, toggled: before !== after, stored };
   })()`);
-  assert(launcherFilters.cardsOnly === 5 && launcherFilters.chipPressed && launcherFilters.searched === 1 && launcherFilters.emptyShown && launcherFilters.restored === 20, `launcher: filter/search broken ${JSON.stringify(launcherFilters)}`);
+  assert(launcherFilters.cardsOnly === 6 && launcherFilters.chipPressed && launcherFilters.searched === 1 && launcherFilters.emptyShown && launcherFilters.restored === 21, `launcher: filter/search broken ${JSON.stringify(launcherFilters)}`);
   assert(launcherFilters.soundToggle && launcherFilters.toggled && (launcherFilters.stored === 'off' || launcherFilters.stored === 'on'), `launcher: sound toggle broken ${JSON.stringify(launcherFilters)}`);
 
   await navigate('pahjong/index.html');
@@ -1671,7 +1857,7 @@ try {
   assert(pahjongKeys.compactHistory, 'pahjong: undo history still stores full 144-tile state clones');
   assert(pahjongKeys.won && pahjongKeys.resultFocused && pahjongKeys.terminalUndo, `pahjong: full solution/result/terminal undo failed ${JSON.stringify(pahjongKeys)}`);
 
-  console.log(`browser smoke ok (${games.length} styled games, 20 launcher games, 14 Phone 9:16/9:18, Landscape, Tablet, 16:10, 16:9, 21:9 & 32:9 Viewports at DPR 1–3 × 3 styles, navigation, contrast, focus)`);
+  console.log(`browser smoke ok (${games.length} styled games, 21 launcher games, 14 Phone 9:16/9:18, Landscape, Tablet, 16:10, 16:9, 21:9 & 32:9 Viewports at DPR 1–3 × 3 styles, navigation, contrast, focus)`);
   await cdp.send('Browser.close').catch(() => {});
 } finally {
   cdp?.socket.close();

@@ -55,12 +55,18 @@
 
   const state = {
     board: [],
+    frost: null,
+    classicMode: false,
+    currentLevel: 1,
+    levelConfig: Logic.getLevel(1),
+    levelProgress: { collected: {}, specialsTriggered: 0 },
     score: 0,
     highScore: 0,
     wins: 0,
     bestCascade: 0,
-    moves: Logic.CONFIG.moves,
-    target: Logic.CONFIG.target,
+    moves: Logic.getLevel(1).moves,
+    target: Logic.getLevel(1).target,
+    colorCount: Logic.getLevel(1).colorCount,
     charge: 0,
     selected: null,
     focusIndex: 0,
@@ -68,6 +74,16 @@
     boosterMode: null,
     boosters: { hammer: 0, cross: 0, color: 0 },
     seen: new Set(),
+    progress: {
+      currentLevel: 1,
+      maxUnlocked: 1,
+      streak: 0,
+      bestStreak: 0,
+      levelStars: {},
+      levelBest: {},
+      claimedChests: [],
+      trophies: []
+    },
     status: 'playing',
     sound: true,
     seed: '',
@@ -87,7 +103,8 @@
     victory: new Set(),
     hinted: new Set(),
     hintDir: new Map(),
-    range: new Set()
+    range: new Set(),
+    frostHit: new Set()
   };
 
   const cells = [];
@@ -131,7 +148,10 @@
         const badge = document.createElement('span');
         badge.className = 'treasure-badge';
         badge.setAttribute('aria-hidden', 'true');
-        button.append(gem, badge);
+        const frost = document.createElement('span');
+        frost.className = 'frost-layer';
+        frost.setAttribute('aria-hidden', 'true');
+        button.append(gem, frost, badge);
         button.addEventListener('click', event => handleCellClick(event, index));
         button.addEventListener('keydown', event => handleCellKeydown(event, index));
         button.addEventListener('pointerdown', event => handlePointerDown(event, index));
@@ -140,7 +160,7 @@
         button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') setHover(index); });
         button.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') setHover(null); });
         button.addEventListener('focus', () => { if (state.boosterMode && state.status === 'playing') render(); });
-        cells.push({ button, gem, symbol, badge });
+        cells.push({ button, gem, symbol, badge, frost });
         rowElement.append(button);
       }
       boardEl.append(rowElement);
@@ -151,10 +171,74 @@
     }
   }
 
+  function totalStarsEarned() {
+    return Object.values(state.progress.levelStars || {}).reduce((sum, s) => sum + Math.max(0, Math.min(3, Number(s) || 0)), 0);
+  }
+
+  function sanitizeProgress(raw) {
+    const fallback = {
+      currentLevel: 1,
+      maxUnlocked: 1,
+      streak: 0,
+      bestStreak: 0,
+      levelStars: {},
+      levelBest: {},
+      claimedChests: [],
+      trophies: []
+    };
+    if (!raw || typeof raw !== 'object') return fallback;
+    const maxUnlocked = Number.isInteger(raw.maxUnlocked) && raw.maxUnlocked >= 1 ? Math.min(raw.maxUnlocked, 999) : 1;
+    const currentLevel = Number.isInteger(raw.currentLevel) && raw.currentLevel >= 1 && raw.currentLevel <= maxUnlocked ? raw.currentLevel : maxUnlocked;
+    const levelStars = {};
+    if (raw.levelStars && typeof raw.levelStars === 'object') {
+      for (const [k, v] of Object.entries(raw.levelStars)) {
+        const id = Number(k);
+        const stars = Math.floor(Number(v));
+        if (Number.isInteger(id) && id >= 1 && id <= 999 && stars >= 1 && stars <= 3) levelStars[String(id)] = stars;
+      }
+    }
+    const levelBest = {};
+    if (raw.levelBest && typeof raw.levelBest === 'object') {
+      for (const [k, v] of Object.entries(raw.levelBest)) {
+        const id = Number(k);
+        const best = Math.floor(Number(v));
+        if (Number.isInteger(id) && id >= 1 && id <= 999 && Number.isFinite(best) && best > 0) levelBest[String(id)] = best;
+      }
+    }
+    const validChestIds = new Set(Logic.STAR_CHESTS.map(c => c.id));
+    const claimedChests = Array.isArray(raw.claimedChests)
+      ? [...new Set(raw.claimedChests.filter(id => validChestIds.has(id)))]
+      : [];
+    const validTrophies = new Set(Logic.TROPHIES.map(t => t.id));
+    const trophies = Array.isArray(raw.trophies)
+      ? [...new Set(raw.trophies.filter(id => validTrophies.has(id)))]
+      : [];
+    return {
+      currentLevel,
+      maxUnlocked,
+      streak: Number.isInteger(raw.streak) && raw.streak >= 0 ? Math.min(raw.streak, 999) : 0,
+      bestStreak: Number.isInteger(raw.bestStreak) && raw.bestStreak >= 0 ? Math.min(raw.bestStreak, 999) : 0,
+      levelStars,
+      levelBest,
+      claimedChests,
+      trophies
+    };
+  }
+
+  function scoreSummaryLabel() {
+    const stars = totalStarsEarned();
+    if (stars > 0 || state.progress.maxUnlocked > 1) {
+      return `Lvl ${state.progress.maxUnlocked} · ${stars} ★`;
+    }
+    if (state.highScore > 0) return `Bestwert ${formatScore(state.highScore)}`;
+    return '';
+  }
+
   function readSettings() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_error) { /* local storage is optional */ }
     state.boosters = { ...STARTER_BOOSTERS };
+    state.progress = sanitizeProgress(null);
     if (saved && typeof saved === 'object') {
       state.highScore = Number.isFinite(saved.highScore) ? Math.max(0, Math.floor(saved.highScore)) : 0;
       state.wins = Number.isFinite(saved.wins) ? Math.max(0, Math.floor(saved.wins)) : 0;
@@ -167,14 +251,19 @@
         }
       }
       if (Array.isArray(saved.seen)) state.seen = new Set(saved.seen.filter(item => typeof item === 'string').slice(0, 40));
+      state.progress = sanitizeProgress(saved.progress);
     }
+    state.currentLevel = state.progress.currentLevel;
+    state.levelConfig = Logic.getLevel(state.currentLevel);
     if (window.GameAudio) {
       state.sound = !window.GameAudio.isMuted();
     }
-    if (window.GameScores && (state.highScore > 0 || state.wins > 0)) {
+    if (window.GameScores && (state.highScore > 0 || state.wins > 0 || totalStarsEarned() > 0)) {
       window.GameScores.sync('des-pandas-juwelen', {
         score: state.highScore,
-        meta: { wins: state.wins, bestCascade: state.bestCascade }
+        level: state.progress.maxUnlocked,
+        label: scoreSummaryLabel(),
+        meta: { wins: state.wins, bestCascade: state.bestCascade, stars: totalStarsEarned() }
       });
     }
   }
@@ -187,7 +276,8 @@
         bestCascade: state.bestCascade,
         sound: state.sound,
         boosters: state.boosters,
-        seen: [...state.seen]
+        seen: [...state.seen],
+        progress: state.progress
       }));
     } catch (_error) { /* local storage is optional */ }
   }
@@ -719,6 +809,7 @@
     visual.created.clear();
     visual.entering.clear();
     visual.victory.clear();
+    visual.frostHit.clear();
     if (!exceptHint) {
       visual.hinted.clear();
       visual.hintDir.clear();
@@ -731,6 +822,9 @@
     label += gem.special === 'prism' ? SPECIAL_INFO.prism.label : NAMES[gem.color];
     if (gem.special && gem.special !== 'prism') label += ', ' + SPECIAL_INFO[gem.special].label + ' (' + SPECIAL_INFO[gem.special].effect + ')';
     if (gem.special === 'prism') label += ' (' + SPECIAL_INFO.prism.effect + ')';
+    const frostLevel = state.frost && state.frost[position.row] ? state.frost[position.row][position.col] : 0;
+    if (frostLevel === 1) label += ', Frostplatte';
+    else if (frostLevel >= 2) label += ', doppelter Kristallfrost';
     if (gem.treasure) label += ', trägt Fundstück ' + BOOSTER_INFO[gem.treasure].name;
     if (state.selected && state.selected.row === position.row && state.selected.col === position.col) label += ', ausgewählt';
     return label;
@@ -813,8 +907,12 @@
       const gemData = state.board[position.row]?.[position.col] || null;
       const cell = cells[index];
       const selected = !!state.selected && state.selected.row === position.row && state.selected.col === position.col;
+      const frostLevel = state.frost && state.frost[position.row] ? state.frost[position.row][position.col] : 0;
       cell.button.className = 'cell';
       if (selected) cell.button.classList.add('selected');
+      if (frostLevel === 1) cell.button.classList.add('frost-1');
+      else if (frostLevel >= 2) cell.button.classList.add('frost-2');
+      if (visual.frostHit.has(key)) cell.button.classList.add('frost-hit');
       for (const name of ['clearing', 'created', 'entering', 'victory', 'hinted']) {
         if (visual[name].has(key)) cell.button.classList.add(name);
       }
@@ -892,13 +990,47 @@
     }
 
     updateScoreDisplay();
-    $('target').textContent = formatScore(state.target);
+    const activeGoals = currentGoalEvaluation();
+    const starThresholds = state.classicMode
+      ? [Logic.CONFIG.target, Logic.CONFIG.target + 4000, Logic.CONFIG.target + 8500]
+      : state.levelConfig.stars;
+    const maxStarScore = starThresholds[2];
+    const targetLabelEl = $('target-label');
+    if (state.classicMode) {
+      if (targetLabelEl) targetLabelEl.textContent = 'Ziel';
+      $('target').textContent = formatScore(state.target);
+    } else if (state.score < starThresholds[0]) {
+      if (targetLabelEl) targetLabelEl.textContent = '1★ Ziel';
+      $('target').textContent = formatScore(starThresholds[0]);
+    } else if (state.score < starThresholds[1]) {
+      if (targetLabelEl) targetLabelEl.textContent = '2★ Ziel';
+      $('target').textContent = formatScore(starThresholds[1]);
+    } else {
+      if (targetLabelEl) targetLabelEl.textContent = '3★ Ziel';
+      $('target').textContent = formatScore(starThresholds[2]);
+    }
     $('moves').textContent = String(state.moves);
     $('high-score').textContent = formatScore(state.highScore);
-    const goal = Math.min(100, state.score / state.target * 100);
-    $('goal-fill').style.width = goal + '%';
-    document.querySelector('.goal-track').setAttribute('aria-valuenow', String(Math.min(state.target, state.score)));
-    document.querySelector('.goal-track').setAttribute('aria-valuemax', String(state.target));
+
+    const trackMax = state.classicMode ? state.target : maxStarScore;
+    const goalPct = Math.min(100, trackMax > 0 ? (state.score / trackMax) * 100 : 0);
+    $('goal-fill').style.width = goalPct + '%';
+    const goalTrack = document.querySelector('.goal-track');
+    goalTrack.setAttribute('aria-valuenow', String(Math.min(trackMax, state.score)));
+    goalTrack.setAttribute('aria-valuemax', String(trackMax));
+
+    for (let s = 0; s < 3; s++) {
+      const marker = $('star-m' + (s + 1));
+      if (!marker) continue;
+      marker.hidden = state.classicMode;
+      if (!state.classicMode) {
+        const pct = Math.min(96, Math.max(12, Math.round((starThresholds[s] / maxStarScore) * 100)));
+        marker.style.left = pct + '%';
+        marker.classList.toggle('earned', state.score >= starThresholds[s]);
+      }
+    }
+
+    renderLevelStrip(activeGoals);
 
     const leaves = [...$('power-leaves').children];
     leaves.forEach((leaf, index) => {
@@ -936,9 +1068,260 @@
     const blocked = state.status !== 'playing';
     $('hint-btn').disabled = blocked;
     $('new-btn').disabled = state.status === 'resolving' || state.status === 'celebrating';
+    $('map-btn').disabled = state.status === 'resolving' || state.status === 'celebrating';
+    $('level-pill').disabled = state.status === 'resolving' || state.status === 'celebrating';
     $('sound-btn').setAttribute('aria-pressed', String(state.sound));
     $('sound-btn').textContent = state.sound ? '🔊 Ton an' : '🔇 Ton aus';
     boardEl.setAttribute('aria-busy', String(state.status === 'resolving' || state.status === 'celebrating'));
+  }
+
+  // ---------------------------------------------------------------- Level-Leiste & Karte
+
+  function currentGoalEvaluation() {
+    if (state.classicMode) {
+      const done = state.score >= state.target;
+      return {
+        items: [{ type: 'score', color: null, current: Math.min(state.target, state.score), rawCurrent: state.score, target: state.target, done }],
+        allDone: done
+      };
+    }
+    return Logic.evaluateGoals(state.levelConfig, state.levelProgress, state.score, Logic.countFrost(state.frost));
+  }
+
+  function goalChipContent(goal) {
+    const chip = document.createElement('span');
+    chip.className = 'mission-chip' + (goal.done ? ' done' : '');
+    const swatch = document.createElement('span');
+    swatch.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    if (goal.type === 'collect') {
+      swatch.className = 'mission-swatch swatch-' + goal.color;
+      swatch.textContent = SYMBOLS[goal.color] || '◆';
+      text.textContent = goal.done ? '✓' : goal.current + '/' + goal.target;
+      chip.title = NAMES[goal.color] + ' sammeln: ' + goal.current + ' von ' + goal.target;
+    } else if (goal.type === 'frost') {
+      swatch.className = 'mission-swatch swatch-frost';
+      swatch.textContent = '❄';
+      text.textContent = goal.done ? '✓' : goal.current + '/' + goal.target;
+      chip.title = 'Kristallfrost brechen: ' + goal.current + ' von ' + goal.target;
+    } else if (goal.type === 'specials') {
+      swatch.className = 'mission-swatch swatch-specials';
+      swatch.textContent = '⚡';
+      text.textContent = goal.done ? '✓' : goal.current + '/' + goal.target;
+      chip.title = 'Spezialjuwelen zünden: ' + goal.current + ' von ' + goal.target;
+    } else {
+      swatch.className = 'mission-swatch swatch-score';
+      swatch.textContent = '💎';
+      text.textContent = goal.done ? '✓' : formatScore(goal.current) + '/' + formatScore(goal.target);
+      chip.title = 'Punkteziel: ' + formatScore(goal.current) + ' von ' + formatScore(goal.target);
+    }
+    chip.append(swatch, text);
+    return chip;
+  }
+
+  function renderLevelStrip(activeGoals) {
+    const badge = $('level-badge');
+    const name = $('level-name');
+    if (state.classicMode) {
+      badge.textContent = 'Klassik';
+      name.textContent = 'Freies Spiel';
+    } else {
+      badge.textContent = (state.levelConfig.isBoss ? '👑 ' : '') + 'Lvl ' + state.currentLevel;
+      name.textContent = state.levelConfig.title;
+    }
+    const list = $('mission-list');
+    list.replaceChildren();
+    activeGoals.items.forEach(goal => list.append(goalChipContent(goal)));
+
+    const totalStars = totalStarsEarned();
+    $('star-total-pill').textContent = '★ ' + totalStars;
+    const streakPill = $('streak-pill');
+    const streak = state.progress.streak || 0;
+    streakPill.hidden = streak <= 0;
+    if (streak > 0) {
+      streakPill.textContent = '🔥 ×' + streak;
+      streakPill.title = streak >= 3
+        ? 'Siegesserie ×' + streak + ': Start mit 3× Panda-Pfote, Linienjuwel & Pfotenbombe!'
+        : streak === 2
+          ? 'Siegesserie ×2: Start mit 2× Panda-Pfote & Linienjuwel!'
+          : 'Siegesserie ×1: Start mit 1× Panda-Pfote!';
+    }
+    const chestState = Logic.nextStarChest(totalStars, state.progress.claimedChests);
+    const chestBtn = $('chest-btn');
+    chestBtn.hidden = !(chestState && chestState.ready);
+  }
+
+  function awardBooster(preferredType) {
+    const order = [preferredType, ...Logic.BOOSTERS.filter(b => b !== preferredType)];
+    for (const type of order) {
+      if (type && (state.boosters[type] || 0) < Logic.CONFIG.boosterMax) {
+        state.boosters[type] = (state.boosters[type] || 0) + 1;
+        return type;
+      }
+    }
+    return null;
+  }
+
+  function claimStarChest() {
+    const totalStars = totalStarsEarned();
+    const chestInfo = Logic.nextStarChest(totalStars, state.progress.claimedChests);
+    if (!chestInfo || !chestInfo.ready) return null;
+    const chest = chestInfo.chest;
+    state.progress.claimedChests.push(chest.id);
+    const granted = [];
+    for (const type of Logic.BOOSTERS) {
+      const amount = chest.rewards[type] || 0;
+      for (let i = 0; i < amount; i++) {
+        const awarded = awardBooster(type);
+        if (awarded) granted.push(awarded);
+      }
+    }
+    saveSettings();
+    initAudio();
+    playSound('win');
+    if (window.GameFX) window.GameFX.celebrate();
+    const summary = granted.length
+      ? granted.map(t => BOOSTER_INFO[t].icon + ' ' + BOOSTER_INFO[t].name).join(', ')
+      : 'Schatzbeutel war bereits randvoll!';
+    announce(chest.name + ' geöffnet! Belohnung: ' + summary);
+    render();
+    if (!$('level-modal').hidden) renderLevelMap();
+    return { chest, granted };
+  }
+
+  function levelGoalIcons(level) {
+    return level.goals.map(g => {
+      if (g.type === 'frost') return '❄';
+      if (g.type === 'specials') return '⚡';
+      if (g.type === 'collect') return SYMBOLS[g.color] || '◆';
+      return '💎';
+    }).join(' ');
+  }
+
+  function renderLevelMap() {
+    const totalStars = totalStarsEarned();
+    const rank = Logic.getGardenRank(totalStars);
+    $('map-rank').textContent = rank.icon + ' ' + rank.title;
+    $('map-stars').textContent = totalStars + ' / ' + (Logic.LEVELS.length * 3) + ' ★';
+    const unlockedCap = Math.min(state.progress.maxUnlocked, Logic.LEVELS.length);
+    $('map-unlocked').textContent = state.progress.maxUnlocked > Logic.LEVELS.length
+      ? 'Meister Lvl ' + state.progress.maxUnlocked
+      : unlockedCap + ' / ' + Logic.LEVELS.length;
+    $('map-streak').textContent = state.progress.streak + ' (Rekord ' + state.progress.bestStreak + ')';
+
+    const chestBox = $('map-chest-box');
+    const chestInfo = Logic.nextStarChest(totalStars, state.progress.claimedChests);
+    const claimBtn = $('map-chest-claim');
+    if (chestInfo) {
+      $('map-chest-name').textContent = '🎁 ' + chestInfo.chest.name + ' (' + chestInfo.chest.stars + ' ★)';
+      $('map-chest-copy').textContent = chestInfo.ready
+        ? 'Bereit zum Öffnen! Enthält Booster für deinen Schatzbeutel.'
+        : 'Noch ' + chestInfo.remaining + ' ★ bis zur nächsten Truhe';
+      claimBtn.hidden = !chestInfo.ready;
+      chestBox.classList.toggle('ready', chestInfo.ready);
+    } else {
+      $('map-chest-name').textContent = '👑 Alle Sternen-Truhen geöffnet';
+      $('map-chest-copy').textContent = 'Du hast sämtliche Truhen des Schatzgartens gehoben!';
+      claimBtn.hidden = true;
+      chestBox.classList.remove('ready');
+    }
+
+    const chaptersEl = $('map-chapters');
+    chaptersEl.replaceChildren();
+    const chaptersToShow = Logic.CHAPTERS.slice(0, 4);
+    for (const chapter of chaptersToShow) {
+      const section = document.createElement('section');
+      section.className = 'chapter-section';
+      const heading = document.createElement('h3');
+      const small = document.createElement('small');
+      small.textContent = chapter.subtitle;
+      heading.append(document.createTextNode(chapter.icon + ' Kapitel ' + chapter.id + ': ' + chapter.name + ' '), small);
+      const grid = document.createElement('div');
+      grid.className = 'level-grid';
+      const levels = Logic.LEVELS.filter(l => l.chapter === chapter.id);
+      for (const lv of levels) {
+        grid.append(buildLevelTile(lv));
+      }
+      section.append(heading, grid);
+      chaptersEl.append(section);
+    }
+
+    if (state.progress.maxUnlocked > Logic.LEVELS.length) {
+      const masterChapter = Logic.CHAPTERS[4];
+      const section = document.createElement('section');
+      section.className = 'chapter-section';
+      const heading = document.createElement('h3');
+      const small = document.createElement('small');
+      small.textContent = masterChapter.subtitle;
+      heading.append(document.createTextNode(masterChapter.icon + ' ' + masterChapter.name + ' '), small);
+      const grid = document.createElement('div');
+      grid.className = 'level-grid';
+      const maxShown = Math.max(state.progress.maxUnlocked, Logic.LEVELS.length + 5);
+      for (let num = Logic.LEVELS.length + 1; num <= maxShown; num++) {
+        grid.append(buildLevelTile(Logic.getLevel(num)));
+      }
+      section.append(heading, grid);
+      chaptersEl.append(section);
+    }
+
+    const trophiesEl = $('map-trophies');
+    trophiesEl.replaceChildren();
+    const earnedSet = new Set(state.progress.trophies || []);
+    for (const trophy of Logic.TROPHIES) {
+      const pill = document.createElement('span');
+      pill.className = 'trophy-pill' + (earnedSet.has(trophy.id) ? ' earned' : '');
+      pill.title = trophy.desc;
+      pill.textContent = trophy.icon + ' ' + trophy.name;
+      trophiesEl.append(pill);
+    }
+  }
+
+  function buildLevelTile(lv) {
+    const unlocked = lv.id <= state.progress.maxUnlocked;
+    const stars = state.progress.levelStars[String(lv.id)] || 0;
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'level-tile' +
+      (!state.classicMode && state.currentLevel === lv.id ? ' current' : '') +
+      (stars > 0 ? ' completed' : '') +
+      (lv.isBoss ? ' boss' : '');
+    tile.disabled = !unlocked;
+    tile.dataset.level = String(lv.id);
+    const num = document.createElement('span');
+    num.className = 'tile-num';
+    num.textContent = unlocked ? ((lv.isBoss ? '👑 ' : '') + lv.id) : '🔒 ' + lv.id;
+    const title = document.createElement('span');
+    title.className = 'tile-title';
+    title.textContent = lv.title;
+    const goals = document.createElement('span');
+    goals.className = 'tile-goals';
+    goals.textContent = levelGoalIcons(lv);
+    const starRow = document.createElement('span');
+    starRow.className = 'tile-stars';
+    for (let s = 1; s <= 3; s++) {
+      const st = document.createElement('span');
+      st.textContent = '★';
+      if (s <= stars) st.className = 'lit';
+      starRow.append(st);
+    }
+    tile.setAttribute('aria-label', 'Level ' + lv.id + ': ' + lv.title + (unlocked ? (', ' + stars + ' von 3 Sternen') : ', noch gesperrt'));
+    tile.append(num, title, goals, starRow);
+    tile.addEventListener('click', () => {
+      closeLevelMap();
+      startLevel(lv.id);
+    });
+    return tile;
+  }
+
+  function openLevelMap() {
+    if (state.status === 'resolving' || state.status === 'celebrating') return;
+    $('result').hidden = true;
+    renderLevelMap();
+    $('level-modal').hidden = false;
+  }
+
+  function closeLevelMap() {
+    $('level-modal').hidden = true;
   }
 
   // ---------------------------------------------------------------- Tipps
@@ -1023,7 +1406,8 @@
     return { random: treasureRandom, chance: TREASURE_CHANCE, max: 1 };
   }
 
-  function newGame(seed, shouldFocus = true) {
+  function startRound(options, shouldFocus = true) {
+    const opts = options || {};
     const token = ++turnToken;
     clearTimeout(hintTimer);
     clearTimeout(comboTimer);
@@ -1040,14 +1424,50 @@
     effectsEl.replaceChildren();
     boardEl.classList.remove('cascade-impact', 'heavy-impact', 'shuffle-out', 'shuffle-in', 'level-complete', 'level-cleared', 'round-lost');
     $('level-banner').hidden = true;
-    state.seed = String(seed || ('juwelen-' + Date.now() + '-' + Math.floor(Math.random() * 1000000)));
+    $('level-modal').hidden = true;
+
+    const classic = opts.classic === true;
+    state.classicMode = classic;
+    if (classic) {
+      state.levelConfig = null;
+      state.moves = Logic.CONFIG.moves;
+      state.target = Logic.CONFIG.target;
+      state.colorCount = Logic.CONFIG.colorCount;
+      state.frost = null;
+    } else {
+      const requested = Math.max(1, Math.floor(Number(opts.level || state.currentLevel || 1)));
+      const clamped = opts.forceLevel ? requested : Math.min(requested, state.progress.maxUnlocked);
+      state.currentLevel = clamped;
+      state.progress.currentLevel = clamped;
+      state.levelConfig = Logic.getLevel(clamped);
+      state.moves = state.levelConfig.moves;
+      state.target = state.levelConfig.target;
+      state.colorCount = state.levelConfig.colorCount;
+      state.frost = state.levelConfig.frostPattern ? Logic.createFrostGrid(state.levelConfig.frostPattern) : null;
+      saveSettings();
+    }
+
+    state.levelProgress = { collected: {}, specialsTriggered: 0 };
+    state.seed = String(opts.seed || ((classic ? 'juwelen-' : 'lvl-' + state.currentLevel + '-') + Date.now() + '-' + Math.floor(Math.random() * 1000000)));
     random = Logic.seededRandom(state.seed);
     treasureRandom = Logic.seededRandom(state.seed + ':fund');
-    state.board = Logic.createBoard({ random });
+    state.board = Logic.createBoard({ random, colorCount: state.colorCount });
     state.score = 0;
-    state.moves = Logic.CONFIG.moves;
-    state.target = Logic.CONFIG.target;
     state.charge = 0;
+
+    let perkText = '';
+    if (!classic && !opts.seed && state.progress.streak > 0) {
+      const perkRandom = Logic.seededRandom(state.seed + ':streak');
+      const applied = Logic.applyStreakPerks(state.board, state.progress.streak, perkRandom);
+      state.board = applied.board;
+      state.charge = applied.startCharge;
+      if (applied.placed.length) {
+        perkText = ' 🔥 Serien-Bonus: +' + applied.startCharge + ' Pfote & ' + applied.placed.length + ' Start-Spezialjuwel' + (applied.placed.length > 1 ? 'en!' : '!');
+      } else if (applied.startCharge > 0) {
+        perkText = ' 🔥 Serien-Bonus: +' + applied.startCharge + ' Panda-Pfote geladen!';
+      }
+    }
+
     state.selected = null;
     state.focusIndex = 0;
     state.powerMode = false;
@@ -1061,7 +1481,9 @@
     $('result').hidden = true;
     $('result').classList.remove('won', 'lost');
     $('combo-pop').hidden = true;
-    announce('Wähle zwei benachbarte Juwelen.');
+    announce(classic
+      ? 'Klassik-Runde: Erreiche ' + formatScore(state.target) + ' Punkte in ' + state.moves + ' Zügen.'
+      : 'Level ' + state.currentLevel + ' · ' + state.levelConfig.title + ': ' + state.levelConfig.subtitle + '.' + perkText);
     render();
     entranceTimer = window.setTimeout(() => {
       if (token !== turnToken) return;
@@ -1070,6 +1492,24 @@
       render();
     }, motionTime(1150));
     if (shouldFocus) queueMicrotask(() => cells[0].button.focus({ preventScroll: true }));
+  }
+
+  function newGame(arg, shouldFocus = true) {
+    if (arg && typeof arg === 'object') {
+      startRound(arg, shouldFocus);
+    } else if (typeof arg === 'string' && arg.length) {
+      startRound({ classic: state.classicMode, level: state.currentLevel, seed: arg }, shouldFocus);
+    } else {
+      startRound({ classic: state.classicMode, level: state.currentLevel }, shouldFocus);
+    }
+  }
+
+  function startLevel(levelNum, seed, shouldFocus = true) {
+    startRound({ classic: false, level: levelNum, seed: seed || undefined, forceLevel: !!seed }, shouldFocus);
+  }
+
+  function startClassic(seed, shouldFocus = true) {
+    startRound({ classic: true, seed: seed || undefined }, shouldFocus);
   }
 
   function selectPosition(position) {
@@ -1214,7 +1654,7 @@
     }
   }
 
-  async function celebrateWin(token) {
+  async function celebrateWin(token, moveBonus = 0) {
     state.status = 'celebrating';
     state.selected = null;
     state.powerMode = false;
@@ -1228,8 +1668,18 @@
       if (state.board[position.row]?.[position.col]) visual.victory.add(positionKey(position));
     }
     boardEl.classList.add('level-complete');
+    if (moveBonus > 0) {
+      state.score += moveBonus;
+      if (state.score > state.highScore) state.highScore = state.score;
+    }
+    $('banner-title').textContent = state.classicMode ? 'Ziel erreicht!' : 'Level ' + state.currentLevel + ' geschafft!';
+    $('banner-sub').textContent = moveBonus > 0
+      ? '+' + formatScore(moveBonus) + ' Restzug-Bonus!'
+      : 'Der Schatzgarten strahlt';
     $('level-banner').hidden = false;
-    announce('Ziel erreicht! Der Panda lässt den Schatzgarten aufleuchten.');
+    announce(state.classicMode
+      ? 'Ziel erreicht! Der Panda lässt den Schatzgarten aufleuchten.'
+      : 'Level ' + state.currentLevel + ' geschafft!' + (moveBonus > 0 ? ' +' + formatScore(moveBonus) + ' Restzug-Bonus!' : ''));
     emitVictoryEffects();
     render();
     playSound('win');
@@ -1243,7 +1693,7 @@
     render();
     await wait(180);
     if (token !== turnToken) return false;
-    finishRound(true, { sound: false });
+    finishRound(true, { sound: false, moveBonus });
     return true;
   }
 
@@ -1337,6 +1787,14 @@
       state.score += step.score;
       if (state.score > state.highScore) state.highScore = state.score;
       state.largestCascade = Math.max(state.largestCascade, step.cascade);
+      for (const clearedCell of step.cleared) {
+        if (clearedCell.gem && clearedCell.gem.color) {
+          state.levelProgress.collected[clearedCell.gem.color] = (state.levelProgress.collected[clearedCell.gem.color] || 0) + 1;
+        }
+        if (clearedCell.gem && clearedCell.gem.special) {
+          state.levelProgress.specialsTriggered += 1;
+        }
+      }
       showCombo(step.cascade);
       announce(step.cascade > 1
         ? step.cascade + '× Kaskade – der Schatzgarten funkelt weiter!'
@@ -1352,6 +1810,12 @@
       playStepSounds(step, stepLead);
       render();
       emitClearEffects(step, timing, stepLead);
+      if (step.frostBroken && step.frostBroken.length && !reducedMotion) {
+        for (const broken of step.frostBroken) {
+          const pt = cellEffectPoint(broken);
+          burstShards(pt, '#9be7ff', 6, stepLead + Math.round((broken.delay || 0) * STEP_MS), 1.08);
+        }
+      }
       const scoreStat = $('score').parentElement;
       scoreStat.classList.remove('score-pop');
       void scoreStat.offsetWidth;
@@ -1362,6 +1826,10 @@
       if (token !== turnToken) return false;
 
       state.board = Logic.cloneBoard(step.afterClear);
+      if (step.afterFrost) {
+        state.frost = Logic.cloneFrost(step.afterFrost);
+        visual.frostHit = new Set((step.frostBroken || []).map(positionKey));
+      }
       visual.clearing.clear();
       visual.clearDelay.clear();
       visual.merging.clear();
@@ -1374,6 +1842,7 @@
       if (step.created.length) await waitForMotion(['special-born'], 340);
       else await wait(70);
       if (token !== turnToken) return false;
+      visual.frostHit.clear();
 
       const plan = fallPlan(step);
       const createdDestinations = new Set();
@@ -1405,14 +1874,17 @@
     } else {
       state.board = settledBoard;
     }
+    if (result.frost) state.frost = Logic.cloneFrost(result.frost);
     if (!result.usedPower) {
       state.charge = Math.min(Logic.CONFIG.pandaCharge, state.charge + result.cascades);
     }
     clearVisual();
     saveSettings();
 
-    if (state.score >= state.target) {
-      await celebrateWin(token);
+    const goalsNow = currentGoalEvaluation();
+    if (goalsNow.allDone) {
+      const moveBonus = state.classicMode ? 0 : state.moves * Logic.MOVE_BONUS_POINTS;
+      await celebrateWin(token, moveBonus);
     } else if (state.moves <= 0) {
       finishRound(false);
     } else {
@@ -1420,12 +1892,13 @@
       render();
       const lead = booster ? BOOSTER_INFO[booster].name + ': ' : '';
       const specialText = result.created ? ' · ' + result.created + ' Spezialjuwel' + (result.created === 1 ? '' : 'e') : '';
+      const frostText = result.frostBroken ? ' · ' + result.frostBroken + '× Frost geknackt' : '';
       const foundText = result.collected && result.collected.length
         ? ' · Fundstück' + (result.collected.length === 1 ? '' : 'e') + ': ' + result.collected.map(found => BOOSTER_INFO[found.treasure].name).join(', ')
         : '';
       const powerText = state.charge >= Logic.CONFIG.pandaCharge ? ' Die Panda-Pfote ist bereit!' : '';
       const shuffleText = result.reshuffled ? ' Feld frisch gemischt.' : '';
-      announce(lead + '+' + formatScore(result.score) + ' Punkte · ' + result.cascades + ' Kaskadenstufe' + (result.cascades === 1 ? '' : 'n') + specialText + foundText + '.' + shuffleText + powerText);
+      announce(lead + '+' + formatScore(result.score) + ' Punkte · ' + result.cascades + ' Kaskadenstufe' + (result.cascades === 1 ? '' : 'n') + specialText + frostText + foundText + '.' + shuffleText + powerText);
       queueMicrotask(() => cells[state.focusIndex].button.focus({ preventScroll: true }));
     }
     return true;
@@ -1444,7 +1917,13 @@
     entranceTimer = 0;
     clearVisual();
 
-    const result = Logic.resolveTurn(state.board, from, to, { allowRemote: usingPower, random, treasure: treasureOptions() });
+    const result = Logic.resolveTurn(state.board, from, to, {
+      allowRemote: usingPower,
+      random,
+      colorCount: state.colorCount,
+      frost: state.frost,
+      treasure: treasureOptions()
+    });
     if (!result.valid) {
       await animateInvalid(from, to, token);
       return false;
@@ -1477,7 +1956,12 @@
       render();
       return false;
     }
-    const result = Logic.useBooster(state.board, type, position, { random, treasure: treasureOptions() });
+    const result = Logic.useBooster(state.board, type, position, {
+      random,
+      colorCount: state.colorCount,
+      frost: state.frost,
+      treasure: treasureOptions()
+    });
     if (!result.valid) return false;
     initAudio();
     const token = ++turnToken;
@@ -1525,28 +2009,135 @@
     if (state.score > state.highScore) state.highScore = state.score;
     if (won) state.wins += 1;
     if (state.largestCascade > state.bestCascade) state.bestCascade = state.largestCascade;
+
+    let earnedStars = 0;
+    const rewardNotes = [];
+    if (!state.classicMode) {
+      const lv = state.levelConfig;
+      const keyId = String(lv.id);
+      if (won) {
+        earnedStars = Logic.computeStars(lv, state.score, true);
+        const prevStars = state.progress.levelStars[keyId] || 0;
+        const prevBest = state.progress.levelBest[keyId] || 0;
+        state.progress.levelStars[keyId] = Math.max(prevStars, earnedStars);
+        state.progress.levelBest[keyId] = Math.max(prevBest, state.score);
+        state.progress.maxUnlocked = Math.max(state.progress.maxUnlocked, lv.id + 1);
+        state.progress.streak += 1;
+        state.progress.bestStreak = Math.max(state.progress.bestStreak, state.progress.streak);
+
+        if (prevStars === 0) {
+          const gift = awardBooster(lv.reward);
+          if (gift) rewardNotes.push('🎁 Erst-Sieg-Bonus: +1 ' + BOOSTER_INFO[gift].icon + ' ' + BOOSTER_INFO[gift].name);
+        } else if (earnedStars === 3 && prevStars < 3) {
+          const gift = awardBooster('hammer');
+          if (gift) rewardNotes.push('⭐ 3-Sterne-Meisterbonus: +1 ' + BOOSTER_INFO[gift].icon + ' ' + BOOSTER_INFO[gift].name);
+        }
+
+        const trophies = new Set(state.progress.trophies || []);
+        const unlockTrophy = id => {
+          if (trophies.has(id)) return;
+          trophies.add(id);
+          const info = Logic.TROPHIES.find(t => t.id === id);
+          if (info) rewardNotes.push('🏅 Trophäe: ' + info.icon + ' ' + info.name);
+        };
+        unlockTrophy('first-win');
+        if (state.largestCascade >= 4) unlockTrophy('cascade-4');
+        if (lv.frostPattern) unlockTrophy('frost-breaker');
+        if (totalStarsEarned() >= 15) unlockTrophy('stars-15');
+        if (state.progress.streak >= 3) unlockTrophy('streak-3');
+        if (lv.id >= Logic.LEVELS.length) unlockTrophy('garden-master');
+        state.progress.trophies = [...trophies];
+
+        const nextPerks = Logic.streakPerks(state.progress.streak);
+        if (nextPerks.startSpecials.length) {
+          rewardNotes.push('🔥 Serie ×' + state.progress.streak + ': nächstes Level startet mit ' + nextPerks.startSpecials.length + ' Spezialjuwel' + (nextPerks.startSpecials.length > 1 ? 'en' : '') + '!');
+        }
+        const chest = Logic.nextStarChest(totalStarsEarned(), state.progress.claimedChests);
+        if (chest && chest.ready) {
+          rewardNotes.push('🎁 ' + chest.chest.name + ' bereit zum Öffnen!');
+        }
+      } else {
+        state.progress.streak = 0;
+      }
+    }
+
     saveSettings();
     if (window.GameScores) {
       window.GameScores.record('des-pandas-juwelen', {
         score: state.score,
+        level: state.progress.maxUnlocked,
         won: !!won,
-        meta: { wins: state.wins, bestCascade: state.bestCascade, movesLeft: state.moves }
+        label: scoreSummaryLabel(),
+        meta: { wins: state.wins, bestCascade: state.bestCascade, movesLeft: state.moves, stars: totalStarsEarned() }
       });
     }
-    const movesLabel = state.moves === 1 ? 'mit 1 übrigem Zug' : 'mit ' + state.moves + ' übrigen Zügen';
-    const summary = won
-      ? formatScore(state.score) + ' Punkte ' + movesLabel + '. Größte Kaskade: ' + Math.max(1, state.largestCascade) + '×.'
-      : formatScore(state.score) + ' von ' + formatScore(state.target) + ' Punkten. Beim nächsten Versuch wartet ein neues Feld.';
-    announce(won ? 'Runde geschafft – der Schatzgarten ist vollständig erleuchtet.' : 'Runde beendet – diesmal fehlten noch ein paar Funken.');
-    $('result-icon').textContent = won ? '🐼💎' : '🐼';
-    $('result-title').textContent = won ? 'Schatzgarten erleuchtet!' : 'Fast geschafft';
-    $('result-text').textContent = summary;
+
+    const starsEl = $('result-stars');
+    const rewardEl = $('result-reward');
+    const nextBtn = $('result-next-btn');
+    const replayBtn = $('result-new-btn');
+
+    if (state.classicMode) {
+      starsEl.hidden = true;
+      rewardEl.hidden = true;
+      nextBtn.hidden = true;
+      replayBtn.classList.add('primary');
+      replayBtn.textContent = 'Noch eine Runde';
+      const movesLabel = state.moves === 1 ? 'mit 1 übrigem Zug' : 'mit ' + state.moves + ' übrigen Zügen';
+      const summary = won
+        ? formatScore(state.score) + ' Punkte ' + movesLabel + '. Größte Kaskade: ' + Math.max(1, state.largestCascade) + '×.'
+        : formatScore(state.score) + ' von ' + formatScore(state.target) + ' Punkten. Beim nächsten Versuch wartet ein neues Feld.';
+      announce(won ? 'Runde geschafft – der Schatzgarten ist vollständig erleuchtet.' : 'Runde beendet – diesmal fehlten noch ein paar Funken.');
+      $('result-icon').textContent = won ? '🐼💎' : '🐼';
+      $('result-title').textContent = won ? 'Schatzgarten erleuchtet!' : 'Fast geschafft';
+      $('result-text').textContent = summary;
+    } else {
+      starsEl.hidden = !won;
+      [...starsEl.children].forEach((starEl, i) => starEl.classList.toggle('earned', i < earnedStars));
+      starsEl.setAttribute('aria-label', earnedStars + ' von 3 Sternen erreicht');
+
+      if (won) {
+        const moveBonus = options.moveBonus || 0;
+        const bonusNote = moveBonus > 0 ? ' (inkl. +' + formatScore(moveBonus) + ' Restzug-Bonus)' : '';
+        $('result-icon').textContent = earnedStars === 3 ? '👑🐼' : '🐼💎';
+        $('result-title').textContent = 'Level ' + state.currentLevel + ' geschafft!';
+        $('result-text').textContent = formatScore(state.score) + ' Punkte' + bonusNote + ' · Größte Kaskade: ' + Math.max(1, state.largestCascade) + '×.';
+        nextBtn.hidden = false;
+        nextBtn.textContent = 'Weiter zu Level ' + (state.currentLevel + 1) + ' →';
+        replayBtn.classList.remove('primary');
+        replayBtn.textContent = earnedStars < 3 ? 'Nochmal (3★ jagen)' : 'Nochmal spielen';
+        announce('Level ' + state.currentLevel + ' geschafft (' + earnedStars + ' von 3 Sternen) – Runde geschafft!');
+      } else {
+        const missing = currentGoalEvaluation().items.filter(g => !g.done).map(g => {
+          const left = Math.max(1, g.target - g.current);
+          if (g.type === 'frost') return left + '× Frost';
+          if (g.type === 'collect') return left + '× ' + NAMES[g.color];
+          if (g.type === 'specials') return left + ' Spezialjuwel' + (left > 1 ? 'e' : '');
+          return formatScore(left) + ' Punkte';
+        });
+        $('result-icon').textContent = '🐼';
+        $('result-title').textContent = 'Level ' + state.currentLevel + ' fast geschafft';
+        $('result-text').textContent = 'Es fehlten noch: ' + (missing.join(' · ') || 'wenige Funken') + '. Probier es direkt noch einmal!';
+        nextBtn.hidden = true;
+        replayBtn.classList.add('primary');
+        replayBtn.textContent = 'Level ' + state.currentLevel + ' nochmal';
+        announce('Runde beendet – in Level ' + state.currentLevel + ' fehlten noch wenige Züge.');
+      }
+
+      if (rewardNotes.length) {
+        rewardEl.textContent = rewardNotes.join(' · ');
+        rewardEl.hidden = false;
+      } else {
+        rewardEl.hidden = true;
+      }
+    }
+
     $('result').classList.toggle('won', won);
     $('result').classList.toggle('lost', !won);
     $('result').hidden = false;
     render();
     if (options.sound !== false) playSound(won ? 'win' : 'lose');
-    queueMicrotask(() => $('result-new-btn').focus());
+    queueMicrotask(() => (won && !nextBtn.hidden ? nextBtn : replayBtn).focus());
   }
 
   // ---------------------------------------------------------------- Eingabe
@@ -1692,12 +2283,28 @@
   $('power-btn').addEventListener('click', activatePower);
   $('hint-btn').addEventListener('click', hint);
   $('sound-btn').addEventListener('click', toggleSound);
+  $('map-btn').addEventListener('click', openLevelMap);
+  $('level-pill').addEventListener('click', openLevelMap);
+  $('chest-btn').addEventListener('click', claimStarChest);
+  $('map-chest-claim').addEventListener('click', claimStarChest);
+  $('map-close-btn').addEventListener('click', closeLevelMap);
+  $('map-continue-btn').addEventListener('click', closeLevelMap);
+  $('classic-mode-btn').addEventListener('click', () => { closeLevelMap(); startClassic(); });
   $('new-btn').addEventListener('click', () => newGame());
+  $('result-next-btn').addEventListener('click', () => startLevel(state.currentLevel + 1));
   $('result-new-btn').addEventListener('click', () => newGame());
+  $('result-map-btn').addEventListener('click', openLevelMap);
   $('result-close-btn').addEventListener('click', () => { $('result').hidden = true; });
   $('special-tip').addEventListener('click', hideTip);
 
   document.addEventListener('keydown', event => {
+    if (!$('level-modal').hidden) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeLevelMap();
+      }
+      return;
+    }
     if (!$('result').hidden) {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -1711,6 +2318,7 @@
     if (state.status !== 'playing') return;
     const key = event.key.toLowerCase();
     if (key === 'h') { event.preventDefault(); hint(); }
+    else if (key === 'l') { event.preventDefault(); openLevelMap(); }
     else if (key === 'n') { event.preventDefault(); newGame(); }
     else if (key === '1' || key === '2' || key === '3') { event.preventDefault(); toggleBooster(Logic.BOOSTERS[Number(key) - 1]); }
     else if (event.key === 'Escape') {
@@ -1733,10 +2341,15 @@
 
   buildBoard();
   readSettings();
-  newGame(undefined, false);
+  startLevel(state.progress.currentLevel, undefined, false);
 
   window.PandaJewels = Object.freeze({
     newGame,
+    startLevel,
+    startClassic,
+    openLevelMap,
+    closeLevelMap,
+    claimStarChest,
     hint,
     activatePower,
     toggleBooster,
@@ -1766,10 +2379,19 @@
     },
     getState: () => ({
       board: Logic.cloneBoard(state.board),
+      frost: state.frost ? Logic.cloneFrost(state.frost) : null,
+      frostRemaining: Logic.countFrost(state.frost),
+      classicMode: state.classicMode,
+      currentLevel: state.currentLevel,
+      levelConfig: state.levelConfig,
+      goals: currentGoalEvaluation(),
+      progress: JSON.parse(JSON.stringify(state.progress)),
+      totalStars: totalStarsEarned(),
       score: state.score,
       highScore: state.highScore,
       moves: state.moves,
       target: state.target,
+      colorCount: state.colorCount,
       charge: state.charge,
       selected: state.selected ? { ...state.selected } : null,
       focusIndex: state.focusIndex,
