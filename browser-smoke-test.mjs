@@ -160,6 +160,7 @@ try {
   }
   const page = targets?.find(target => target.type === 'page');
   if (!page) throw new Error(`Chrome DevTools page target did not start. exit=${JSON.stringify(browserExit)} stderr=${browserStderr.trim()}`);
+  browser.stderr?.destroy();
 
   cdp = createCdp(page.webSocketDebuggerUrl);
   await cdp.ready();
@@ -1869,7 +1870,10 @@ try {
 } finally {
   cdp?.socket.close();
   server.close();
+  browser.stderr?.destroy();
   if (!browser.killed) browser.kill();
   await delay(200);
+  if (!browserExit) { try { browser.kill('SIGKILL'); } catch (_error) { /* already exited */ } }
+  browser.unref();
   try { rmSync(profile, { recursive: true, force: true }); } catch (_error) { /* Windows Chrome profile lock */ }
 }
