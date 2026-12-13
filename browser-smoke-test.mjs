@@ -125,23 +125,30 @@ await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen))
 const httpPort = server.address().port;
 const debugPort = await getAvailablePort();
 const profile = resolve(tmpdir(), `browser-games-smoke-${process.pid}-${Date.now()}`);
-const browser = spawn(browserPath, [
-  '--headless',
+const chromeArgs = [
+  '--headless=new',
   '--disable-background-networking',
   '--disable-component-update',
   '--disable-default-apps',
   '--disable-extensions',
   '--disable-sync',
   '--no-first-run',
+  '--disable-dev-shm-usage',
+  ...(process.platform === 'linux' && process.env.CI ? ['--no-sandbox', '--disable-setuid-sandbox'] : []),
   `--remote-debugging-port=${debugPort}`,
   `--user-data-dir=${profile}`,
   'about:blank'
-], { stdio: 'ignore' });
+];
+const browser = spawn(browserPath, chromeArgs, { stdio: ['ignore', 'ignore', 'pipe'] });
+let browserStderr = '';
+let browserExit = null;
+browser.stderr?.on('data', chunk => { if (browserStderr.length < 4000) browserStderr += String(chunk); });
+browser.once('exit', (code, signal) => { browserExit = { code, signal }; });
 
 let cdp;
 try {
   let targets;
-  for (let attempt = 0; attempt < 100; attempt++) {
+  for (let attempt = 0; attempt < 250 && !browserExit; attempt++) {
     try {
       const response = await fetch(`http://127.0.0.1:${debugPort}/json/list`);
       if (response.ok) {
@@ -152,7 +159,7 @@ try {
     await delay(100);
   }
   const page = targets?.find(target => target.type === 'page');
-  if (!page) throw new Error('Chrome DevTools page target did not start.');
+  if (!page) throw new Error(`Chrome DevTools page target did not start. exit=${JSON.stringify(browserExit)} stderr=${browserStderr.trim()}`);
 
   cdp = createCdp(page.webSocketDebuggerUrl);
   await cdp.ready();
