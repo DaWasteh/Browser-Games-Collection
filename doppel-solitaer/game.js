@@ -23,6 +23,7 @@
     message: $('message'),
     drawMode: $('draw-mode'),
     oneClick: $('one-click'),
+    deckColors: $('deck-colors'),
     undo: $('undo'),
     hint: $('hint'),
     auto: $('auto'),
@@ -49,12 +50,14 @@
   const PREF_KEY = 'doppel-solitaer-draw-mode';
   const ONE_CLICK_KEY = 'doppel-solitaer-one-click';
   const MAX_HISTORY = 400;
+  const MAX_CLOCK_STEP_MS = 4000;
 
   let state = null;
   let selected = null;
   let history = [];
   let elapsedMs = 0;
   let runningSince = null;
+  let windowFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
   let hintMove = null;
   let hintTimer = 0;
   let pendingAction = null;
@@ -112,6 +115,26 @@
     }
   }
 
+  function syncDeckButton() {
+    if (!ui.deckColors || !window.GameCards) return;
+    const four = GameCards.readDeck() === 'four';
+    ui.deckColors.setAttribute('aria-pressed', four ? 'true' : 'false');
+    ui.deckColors.textContent = four ? '🎨 4 Farben: An' : '🎨 4 Farben';
+  }
+
+  function toggleDeckColors(announce) {
+    if (!window.GameCards) return;
+    const next = GameCards.readDeck() === 'four' ? 'classic' : 'four';
+    GameCards.applyDeck(next, true);
+    syncDeckButton();
+    if (announce) {
+      sfx('tap');
+      say(next === 'four'
+        ? 'Vierfarbiges Deck aktiv: ♦ Karo blau, ♣ Kreuz grün.'
+        : 'Zweifarbiges Deck aktiv: klassisch rot und schwarz.');
+    }
+  }
+
   function loadStats() {
     const fallback = { wins: 0, bestScore: 0, bestTimeMs: null, dailyStreak: 0, lastDailyWin: '' };
     try {
@@ -132,19 +155,60 @@
     catch (_error) { /* Speicher kann blockiert sein. */ }
   }
 
+  function isClockAllowed() {
+    return !!(
+      state &&
+      state.status === 'playing' &&
+      ui.confirm.hidden &&
+      ui.result.hidden &&
+      !document.hidden &&
+      document.visibilityState !== 'hidden' &&
+      windowFocused
+    );
+  }
+
   function currentElapsedMs() {
-    return runningSince == null ? elapsedMs : elapsedMs + (Date.now() - runningSince);
+    if (runningSince == null) return elapsedMs;
+    const delta = Date.now() - runningSince;
+    return elapsedMs + (delta > 0 && delta <= MAX_CLOCK_STEP_MS ? delta : 0);
+  }
+
+  function updateClockDisplay() {
+    if (!ui.time) return;
+    ui.time.textContent = formatTime(currentElapsedMs());
+    const paused = !!(state && state.status === 'playing' && runningSince == null);
+    ui.time.dataset.paused = paused ? 'true' : 'false';
+    ui.time.title = paused
+      ? 'Spielzeit pausiert (läuft weiter, sobald das Spiel wieder aktiv ist)'
+      : 'Laufende Spielzeit';
+  }
+
+  function syncClock() {
+    if (runningSince == null) return;
+    if (!isClockAllowed()) {
+      pauseClock();
+      return;
+    }
+    const now = Date.now();
+    const delta = now - runningSince;
+    if (delta > 0 && delta <= MAX_CLOCK_STEP_MS) elapsedMs += delta;
+    runningSince = now;
   }
 
   function pauseClock() {
     if (runningSince != null) {
-      elapsedMs += Date.now() - runningSince;
+      const delta = Date.now() - runningSince;
+      if (delta > 0 && delta <= MAX_CLOCK_STEP_MS) elapsedMs += delta;
       runningSince = null;
     }
+    updateClockDisplay();
   }
 
   function resumeClock() {
-    if (state && state.status === 'playing' && runningSince == null && !document.hidden) runningSince = Date.now();
+    if (runningSince == null && isClockAllowed()) {
+      runningSince = Date.now();
+    }
+    updateClockDisplay();
   }
 
   function formatTime(milliseconds) {
@@ -181,7 +245,9 @@
   function loadGame() {
     try {
       const payload = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-      if (!payload || payload.version !== 1 || !E.validateState(payload.state)) return false;
+      if (!payload || payload.version !== 1 || !payload.state) return false;
+      E.normalizeLegacyFoundations(payload.state);
+      if (!E.validateState(payload.state)) return false;
       state = payload.state;
       elapsedMs = Number.isFinite(payload.elapsedMs) && payload.elapsedMs >= 0 && payload.elapsedMs < 31536000000 ? payload.elapsedMs : 0;
       winRecorded = payload.winRecorded === true;
@@ -219,6 +285,7 @@
     storeDrawPreference(state.drawCount);
     ui.confirm.hidden = true;
     ui.result.hidden = true;
+    windowFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
     resumeClock();
     skipFlip = true;
     render();
@@ -443,7 +510,7 @@
       : (source.zone === 'foundation' ? `f-${source.pile}` : `t-${source.col}-${source.index}`);
     const now = performance.now();
     const deltaTap = now - lastTap.time;
-    const isDoubleTap = (event && event.detail >= 2) || (lastTap.key === tapKey && deltaTap >= 40 && deltaTap < 380);
+    const isDoubleTap = (event && event.detail >= 2) || (lastTap.key === tapKey && deltaTap >= 20 && deltaTap < 600);
     lastTap = { key: tapKey, time: now };
 
     if (oneClickMode && !selected) {
@@ -501,6 +568,19 @@
     return { id: card.id, rank: card.rank, suit: card.suit, label: E.RANK_NAMES[card.rank], faceDown: !card.faceUp };
   }
 
+  function quickMoveFromContext(source, event) {
+    if (!state || state.status !== 'playing') return;
+    event.preventDefault();
+    if (tryQuickMove(source, true)) return;
+    const cards = E.sourceCards(state, source);
+    if (cards && cards.length) {
+      sfx('error');
+      const el = event.currentTarget;
+      if (window.GameFX && el) window.GameFX.shake(el);
+      say(`Für ${E.cardName(cards[0])} gibt es gerade kein freies Ziel.`);
+    }
+  }
+
   function cardButton(card, source, top, zIndex) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -524,48 +604,61 @@
     button.dataset.col = String(source.col);
     button.dataset.index = String(source.index);
     button.addEventListener('click', event => chooseSource(source, event));
+    button.addEventListener('contextmenu', event => quickMoveFromContext(source, event));
     button.addEventListener('keydown', event => navigateCards(event, source));
     return button;
   }
 
   function tableauGeometry() {
     const style = getComputedStyle(ui.tableau);
-    const gap = Number.parseFloat(style.columnGap) || 3;
+    const colGap = Number.parseFloat(style.columnGap) || 6;
     const width = Math.max(240, ui.tableau.clientWidth || 720);
     const vw = window.innerWidth || 1024;
     const vh = window.innerHeight || 800;
-    const columnWidth = (width - gap * (E.TABLEAU_COLS - 1)) / E.TABLEAU_COLS;
-    const maxCardW = vw >= 1400 ? 112 : 96;
-    const heightCappedW = vh <= 820 ? Math.max(38, Math.floor(vh * 0.152 * 0.72)) : maxCardW;
-    const cardWidth = Math.min(maxCardW, heightCappedW, Math.max(26, columnWidth - (vw <= 430 ? 0.5 : 2)));
+    const stackedTop = vw <= 600 || (vw <= 768 && vh >= 520);
+
+    const maxCardW = vw >= 1440 ? 144 : 132;
+    const heightRatio = vh <= 700 ? 0.185 : 0.205;
+    const heightCappedW = vh <= 960 ? Math.max(38, Math.floor(vh * heightRatio * 0.72)) : maxCardW;
+    const columnWidth = (width - colGap * (E.TABLEAU_COLS - 1)) / E.TABLEAU_COLS;
+    const cardWidth = Math.floor(Math.min(maxCardW, heightCappedW, Math.max(26, columnWidth)));
     const cardHeight = cardWidth / .72;
 
     const fndStyle = getComputedStyle(ui.foundations);
-    const fndGap = Number.parseFloat(fndStyle.columnGap) || 3;
+    const fndGap = Number.parseFloat(fndStyle.columnGap) || 4;
+    const tableStyle = ui.table ? getComputedStyle(ui.table) : null;
+    const fndSplit = tableStyle ? (Number.parseFloat(tableStyle.getPropertyValue('--fnd-split')) || 0) : 0;
+
     let topCardWidth;
     let stockCardWidth;
-    if (vw <= 600) {
-      topCardWidth = Math.min(54, Math.max(26, Math.floor((width - fndGap * 7 - 4) / 8)));
-      stockCardWidth = Math.min(56, Math.max(40, Math.round(topCardWidth * 1.18)));
+    if (stackedTop) {
+      const maxFndW = (width - fndGap * 7 - fndSplit - 2) / 8;
+      topCardWidth = Math.floor(Math.min(cardWidth * 1.12, maxCardW, Math.max(26, maxFndW)));
+      stockCardWidth = Math.floor(Math.min(92, Math.max(42, topCardWidth * 1.15), width * 0.28));
     } else {
-      const totalGaps = gap * 2 + fndGap * 7 + 8;
-      const maxTopW = (width - totalGaps) / 10.48;
-      topCardWidth = Math.min(cardWidth, Math.max(26, Math.floor(maxTopW)));
+      const totalGaps = colGap * 2 + fndGap * 7 + fndSplit + 4;
+      const maxTopW = (width - totalGaps) / 10.42;
+      topCardWidth = Math.floor(Math.min(cardWidth, Math.max(26, maxTopW)));
       stockCardWidth = topCardWidth;
     }
 
     if (ui.table) {
-      ui.table.style.setProperty('--card-w', `${Math.floor(cardWidth)}px`);
-      ui.table.style.setProperty('--top-card-w', `${Math.floor(topCardWidth)}px`);
-      ui.table.style.setProperty('--stock-card-w', `${Math.floor(stockCardWidth)}px`);
+      const tableauTotalW = E.TABLEAU_COLS * cardWidth + (E.TABLEAU_COLS - 1) * colGap;
+      const topTotalW = stackedTop
+        ? Math.max(8 * topCardWidth + 7 * fndGap + fndSplit, stockCardWidth * 2.42 + colGap)
+        : (stockCardWidth * 2.42 + 8 * topCardWidth + 2 * colGap + 7 * fndGap + fndSplit);
+      const boardWidth = Math.min(width, Math.ceil(Math.max(tableauTotalW, topTotalW)));
+      ui.table.style.setProperty('--card-w', `${cardWidth}px`);
+      ui.table.style.setProperty('--top-card-w', `${topCardWidth}px`);
+      ui.table.style.setProperty('--stock-card-w', `${stockCardWidth}px`);
+      ui.table.style.setProperty('--board-w', `${boardWidth}px`);
     }
 
     const topPiles = ui.table && ui.table.querySelector('.top-piles');
     const topPilesH = topPiles ? Math.max(topCardWidth / .72 + 12, topPiles.getBoundingClientRect().height) : cardHeight + 22;
-    const tableStyle = ui.table ? getComputedStyle(ui.table) : null;
-    const tablePadY = tableStyle ? (parseFloat(tableStyle.paddingTop) + parseFloat(tableStyle.paddingBottom)) : 18;
+    const tablePadY = tableStyle ? (parseFloat(tableStyle.paddingTop) + parseFloat(tableStyle.paddingBottom)) : 16;
     const tableauPadTop = parseFloat(style.paddingTop) || 10;
-    const tableOffset = ui.table ? Math.min(ui.table.offsetTop, Math.round(vh * 0.42)) : 180;
+    const tableOffset = ui.table ? Math.min(ui.table.offsetTop, Math.round(vh * 0.42)) : 160;
     const maxFitInView = vh - tableOffset - topPilesH - tablePadY - tableauPadTop - 10;
     const maxFitInTable = vh - topPilesH - tablePadY - tableauPadTop - 16;
     const targetColHeight = Math.max(cardHeight + 64, Math.min(maxFitInTable, Math.max(maxFitInView, Math.round(vh * 0.44))));
@@ -574,10 +667,10 @@
       cardWidth,
       cardHeight,
       targetColHeight,
-      downStep: Math.max(8, Math.min(22, cardHeight * .16)),
-      minDownStep: Math.max(4, Math.min(8, cardHeight * .06)),
-      upStep: Math.max(16, Math.min(35, cardHeight * .3)),
-      minUpStep: Math.max(13, Math.min(21, cardHeight * .185))
+      downStep: Math.max(7, Math.min(16, cardHeight * .11)),
+      minDownStep: Math.max(4, Math.min(7, cardHeight * .055)),
+      upStep: Math.max(20, Math.min(48, cardHeight * .285)),
+      minUpStep: Math.max(14, Math.min(22, cardHeight * .185))
     };
   }
 
@@ -601,17 +694,18 @@
         downStep = (downCount * downStep - downSavings) / downCount;
         if (downCount * downStep < minDownTotal) downStep = geometry.minDownStep;
       }
-      const remaining = budget - downCount * downStep;
+      const remaining = Math.max(0, budget - downCount * downStep);
       if (upCount > 0 && upCount * upStep > remaining) {
-        upStep = Math.max(geometry.minUpStep, remaining / upCount);
+        const floorUp = upCount >= 10 ? Math.min(geometry.minUpStep, Math.max(13, remaining / upCount)) : geometry.minUpStep;
+        upStep = Math.max(floorUp, remaining / upCount);
       }
     }
     return { downStep, upStep };
   }
 
-  function renderTableau() {
+  function renderTableau(precomputedGeometry) {
     ui.tableau.replaceChildren();
-    const geometry = tableauGeometry();
+    const geometry = precomputedGeometry || tableauGeometry();
     const columns = [];
     let maximumBottom = Math.min(250, Math.max(175, Math.round(geometry.targetColHeight * 0.72)));
 
@@ -662,10 +756,12 @@
     for (let pileIndex = 0; pileIndex < E.FOUNDATION_PILES; pileIndex += 1) {
       const pile = state.foundations[pileIndex];
       const card = pile[pile.length - 1];
+      const expectedSuit = E.foundationSuit(pileIndex);
+      const suitName = E.SUIT_NAMES[expectedSuit];
       const complete = pile.length === 13;
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `foundation${card && E.RED.has(card.suit) ? ' red' : ''}${card ? ' filled' : ''}${complete ? ' complete' : ''}`;
+      button.className = `foundation${E.RED.has(expectedSuit) ? ' red' : ''}${card ? ' filled' : ''}${complete ? ' complete' : ''}`;
       button.dataset.dropFoundation = String(pileIndex);
       button.dataset.focusKey = `foundation-${pileIndex}`;
       if (card) {
@@ -674,11 +770,24 @@
         button.dataset.pile = String(pileIndex);
       } else {
         GameCards.clear(button);
-        button.textContent = 'A';
+        button.dataset.suit = expectedSuit;
+        const rankEl = document.createElement('span');
+        rankEl.className = 'fnd-rank';
+        rankEl.setAttribute('aria-hidden', 'true');
+        rankEl.textContent = 'A';
+        const medallion = document.createElement('span');
+        medallion.className = 'fnd-medallion';
+        medallion.setAttribute('aria-hidden', 'true');
+        if (window.GameCards && typeof GameCards.suitSvg === 'function') {
+          medallion.append(GameCards.suitSvg(expectedSuit));
+        } else {
+          medallion.textContent = E.SYMBOLS[expectedSuit];
+        }
+        button.append(rankEl, medallion);
       }
       button.setAttribute('aria-label', card
-        ? `Fundament ${pileIndex + 1}, ${E.SUIT_NAMES[card.suit]}, oben ${E.cardName(card)}${complete ? ', vollständig' : ''}. Aktivieren zum Auswählen oder Ablegen.`
-        : `Leeres Fundament ${pileIndex + 1}, nimmt ein beliebiges Ass auf`);
+        ? `Fundament ${pileIndex + 1} (${suitName}), oben ${E.cardName(card)}${complete ? ', vollständig' : ''}. Aktivieren zum Auswählen oder Ablegen.`
+        : `Leeres Fundament ${pileIndex + 1} für ${suitName} (${E.SYMBOLS[expectedSuit]}), nimmt das ${suitName}-Ass auf`);
       if (selected && E.canMoveToFoundation(state, selected, pileIndex)) button.classList.add('legal-target');
       if (selected && selected.zone === 'foundation' && selected.pile === pileIndex) button.classList.add('selected');
       if (hintMove && hintMove.destination && hintMove.destination.zone === 'foundation' && hintMove.destination.pile === pileIndex) button.classList.add('hinted');
@@ -688,8 +797,14 @@
           if (E.canMoveToFoundation(state, selected, pileIndex)) {
             if (performMove(selected, { zone: 'foundation', pile: pileIndex })) return;
           } else if (!card) {
+            const selCards = E.sourceCards(state, selected);
+            const selCard = selCards && selCards[0];
             sfx('error');
-            say('Auf ein leeres Fundament passt nur ein Ass.');
+            if (selCard && selCards.length === 1 && selCard.suit !== expectedSuit) {
+              say(`Dieses Feld ist für ${E.SYMBOLS[expectedSuit]} ${suitName} – lege ${E.cardName(selCard)} auf ein ${E.SYMBOLS[selCard.suit]}-Feld.`);
+            } else {
+              say(`Auf das leere ${suitName}-Feld passt zuerst das ${suitName}-Ass.`);
+            }
             return;
           }
         }
@@ -754,7 +869,7 @@
 
     ui.moves.textContent = String(state.moves);
     ui.score.textContent = String(state.score);
-    ui.time.textContent = formatTime(currentElapsedMs());
+    updateClockDisplay();
     ui.foundationCount.textContent = `${fCount} / ${E.TOTAL_CARDS}`;
     if (ui.completedPiles) ui.completedPiles.textContent = `(${donePiles} / ${E.FOUNDATION_PILES})`;
     if (ui.hudBest) ui.hudBest.textContent = stats.bestScore > 0 ? stats.bestScore.toLocaleString('de-DE') : '–';
@@ -769,11 +884,13 @@
     ui.auto.textContent = trivialFinish ? '✨ Alle aufräumen' : '⤴ Sichere Züge';
     ui.auto.classList.toggle('primary', trivialFinish);
     ui.newGame.classList.toggle('primary', !trivialFinish);
+    syncDeckButton();
 
+    const geometry = tableauGeometry();
     renderStock();
     renderWaste();
     renderFoundations();
-    renderTableau();
+    renderTableau(geometry);
 
     const key = pendingFocusKey || activeKey;
     pendingFocusKey = '';
@@ -864,6 +981,7 @@
   if (window.GameCards) {
     GameCards.makeDraggable({
       root: ui.table,
+      threshold: 9,
       cardSelector: '[data-drag-source]',
       targetSelector: '[data-drop-tableau], [data-drop-foundation]',
       start(element) {
@@ -874,7 +992,7 @@
       cards(source) { return (E.sourceCards(state, source) || []).map(cardData); },
       sourceElements(source) {
         const cards = E.sourceCards(state, source) || [];
-        if (source.zone === 'waste') return [ui.waste];
+        if (source.zone === 'waste') return [ui.waste.querySelector('.waste-card:last-child') || ui.waste];
         if (source.zone === 'foundation') return [document.querySelector(`[data-focus-key="foundation-${source.pile}"]`)].filter(Boolean);
         return cards.map(card => ui.tableau.querySelector(`[data-card-id="${card.id}"]`)).filter(Boolean);
       },
@@ -883,6 +1001,27 @@
         if (!destination) return false;
         if (destination.zone === 'tableau') return !(source.zone === 'tableau' && source.col === destination.col) && E.canMoveToTableau(state, source, destination.col);
         return E.canMoveToFoundation(state, source, destination.pile);
+      },
+      fallbackTarget(_source, x, y, cardRect, legalTargets) {
+        const fGroup = ui.foundations && ui.foundations.closest('.foundation-group');
+        const box = (fGroup || ui.foundations)?.getBoundingClientRect();
+        if (!box || !legalTargets || !legalTargets.length) return null;
+        const pad = 24;
+        const cx = cardRect ? (cardRect.left + cardRect.right) / 2 : x;
+        const cy = cardRect ? (cardRect.top + cardRect.bottom) / 2 : y;
+        const nearBox = cx >= box.left - pad && cx <= box.right + pad && cy >= box.top - pad && cy <= box.bottom + pad;
+        const overlapsBox = cardRect && cardRect.right >= box.left - pad && cardRect.left <= box.right + pad && cardRect.bottom >= box.top - pad && cardRect.top <= box.bottom + pad;
+        if (!nearBox && !overlapsBox) return null;
+        const legalFnds = legalTargets.filter(el => el.dataset && el.dataset.dropFoundation != null);
+        if (!legalFnds.length) return null;
+        legalFnds.sort((a, b) => {
+          const ra = a.getBoundingClientRect();
+          const rb = b.getBoundingClientRect();
+          const da = Math.hypot(cx - (ra.left + ra.right) / 2, cy - (ra.top + ra.bottom) / 2);
+          const db = Math.hypot(cx - (rb.left + rb.right) / 2, cy - (rb.top + rb.bottom) / 2);
+          return da - db;
+        });
+        return legalFnds[0];
       },
       onStart(source) {
         if (selected && !sameSource(selected, source)) {
@@ -904,7 +1043,14 @@
 
   ui.stock.addEventListener('click', drawFromStock);
   ui.waste.addEventListener('click', event => chooseSource({ zone: 'waste' }, event));
+  ui.waste.addEventListener('contextmenu', event => quickMoveFromContext({ zone: 'waste' }, event));
+  ui.foundations.addEventListener('click', event => {
+    if (event.target !== ui.foundations || !selected || state.status !== 'playing') return;
+    const pile = E.findFoundationPileForSource(state, selected);
+    if (pile !== -1) performMove(selected, { zone: 'foundation', pile });
+  });
   ui.oneClick.addEventListener('click', () => setOneClickMode(!oneClickMode, true));
+  if (ui.deckColors) ui.deckColors.addEventListener('click', () => toggleDeckColors(true));
   ui.undo.addEventListener('click', undo);
   ui.hint.addEventListener('click', showHint);
   ui.auto.addEventListener('click', runAutoFoundation);
@@ -942,14 +1088,74 @@
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(renderNow, 100);
   });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { pauseClock(); saveGame(); }
-    else { resumeClock(); render(); }
+  window.addEventListener('gamecards:deckchange', syncDeckButton);
+  window.addEventListener('storage', event => {
+    if (event.key === 'browser-games-deck') syncDeckButton();
   });
-  window.addEventListener('pagehide', () => { pauseClock(); saveGame(); });
+  window.addEventListener('blur', () => {
+    windowFocused = false;
+    pauseClock();
+    saveGame();
+  });
+  window.addEventListener('focus', () => {
+    windowFocused = true;
+    resumeClock();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || document.visibilityState === 'hidden') {
+      pauseClock();
+      saveGame();
+    } else {
+      windowFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+      if (windowFocused) resumeClock();
+      render();
+    }
+  });
+  document.addEventListener('freeze', () => {
+    windowFocused = false;
+    pauseClock();
+    saveGame();
+  });
+  document.addEventListener('resume', () => {
+    windowFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+    resumeClock();
+  });
+  window.addEventListener('pagehide', () => {
+    windowFocused = false;
+    pauseClock();
+    saveGame();
+  });
+  window.addEventListener('beforeunload', () => {
+    windowFocused = false;
+    pauseClock();
+    saveGame();
+  });
+  window.addEventListener('pageshow', () => {
+    windowFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+    resumeClock();
+  });
+  document.addEventListener('click', event => {
+    if (event.target instanceof Element && event.target.closest('a.back, a.back-link')) {
+      windowFocused = false;
+      pauseClock();
+      saveGame();
+    }
+  }, true);
+  document.addEventListener('pointerdown', event => {
+    if (event.target instanceof Element && event.target.closest('a.back, a.back-link')) return;
+    if (!document.hidden && ui.confirm.hidden && ui.result.hidden && state && state.status === 'playing') {
+      windowFocused = true;
+      resumeClock();
+    }
+  }, { capture: true, passive: true });
 
   document.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!(event.target instanceof Element && event.target.closest('a.back, a.back-link')) &&
+        !document.hidden && ui.confirm.hidden && ui.result.hidden && state && state.status === 'playing') {
+      windowFocused = true;
+      resumeClock();
+    }
     const key = event.key.toLowerCase();
     if (!ui.confirm.hidden || !ui.result.hidden) {
       if (key === 'escape' && !ui.confirm.hidden) { event.preventDefault(); closeConfirm(); }
@@ -964,13 +1170,17 @@
     else if (key === 'h') { event.preventDefault(); showHint(); }
     else if (key === 'a') { event.preventDefault(); runAutoFoundation(); }
     else if (key === 'e') { event.preventDefault(); setOneClickMode(!oneClickMode, true); }
+    else if (key === 'f') { event.preventDefault(); toggleDeckColors(true); }
     else if (key === 'r') { event.preventDefault(); requestAction({ kind: 'restart', drawCount: state.drawCount }); }
     else if (key === 'n') { event.preventDefault(); requestAction({ kind: 'random', drawCount: state.drawCount }); }
     else if (key === 'd') { event.preventDefault(); drawFromStock(); }
   });
 
   window.setInterval(() => {
-    if (state && state.status === 'playing') ui.time.textContent = formatTime(currentElapsedMs());
+    if (state && state.status === 'playing') {
+      syncClock();
+      updateClockDisplay();
+    }
   }, 250);
 
   window.DoppelSolitaer = {
@@ -979,6 +1189,7 @@
       ended: state.status === 'won',
       selected: selected ? { ...selected } : null,
       oneClickMode,
+      clockRunning: runningSince != null,
       elapsedMs: currentElapsedMs(),
       historyLength: history.length
     }),
@@ -990,6 +1201,7 @@
   };
 
   setOneClickMode(oneClickMode, false);
+  syncDeckButton();
   if (window.GameScores && stats.wins > 0) {
     window.GameScores.sync('doppel-solitaer', {
       score: stats.bestScore,

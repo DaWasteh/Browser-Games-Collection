@@ -4,20 +4,20 @@
    skaliert seine Typografie über Container-Query-Einheiten (cqw) mit
    der eigenen Breite – dieselbe Karte sieht auf 36 px und 88 px stimmig aus. */
 :root {
-  --pc-face: #fffdf6;
-  --pc-face-edge: #d6cfbd;
+  --pc-face: #fffef9;
+  --pc-face-edge: #bfb69f;
   --pc-face-glow: #ffffff;
-  --pc-ink-black: #1b2130;
-  --pc-ink-red: #c2203a;
-  --pc-ink-blue: #1b5bb8;
-  --pc-ink-green: #1c7a3f;
+  --pc-ink-black: #111622;
+  --pc-ink-red: #c41830;
+  --pc-ink-blue: #104da8;
+  --pc-ink-green: #0f6e33;
   --pc-back: #1d5a4b;
   --pc-back-2: #2a7864;
   --pc-back-edge: #f4ecd6;
   --pc-gold: #ffd166;
-  --pc-drop: #7be3c3;
-  --pc-shadow: 0 1px 1px rgba(10, 30, 26, .16), 0 3px 8px rgba(10, 30, 26, .16);
-  --pc-shadow-lift: 0 10px 22px rgba(5, 25, 20, .32), 0 2px 5px rgba(5, 25, 20, .2);
+  --pc-drop: #ffd76a;
+  --pc-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 1px 2px rgba(10, 30, 26, .22), 0 3px 8px rgba(10, 30, 26, .18);
+  --pc-shadow-lift: 0 12px 26px rgba(5, 25, 20, .34), 0 3px 6px rgba(5, 25, 20, .22);
 }
 html[data-game-style="night"] {
   --pc-back: #263a63;
@@ -28,9 +28,9 @@ html[data-game-style="contrast"] {
   --pc-face: #ffffff;
   --pc-face-edge: #000000;
   --pc-ink-black: #000000;
-  --pc-ink-red: #b2001f;
-  --pc-ink-blue: #003fb3;
-  --pc-ink-green: #005f2a;
+  --pc-ink-red: #b0001c;
+  --pc-ink-blue: #0038a8;
+  --pc-ink-green: #005a24;
   --pc-back: #000000;
   --pc-back-2: #1e1e1e;
   --pc-back-edge: #ffffff;
@@ -69,56 +69,157 @@ html[data-card-deck="four"] .pc-card[data-suit="C"] { --pc-ink: var(--pc-ink-gre
 .pc-card:disabled { cursor: default; }
 .pc-card > * { pointer-events: none; }
 
-/* Raster: Eckindex belegt die oberen ~19 % der Kartenhöhe (bzw. gespiegelt die
-   unteren), das Pip-Feld liegt dazwischen (28–72 %). So überlappt nichts. */
+/* Raster: Vollbreite Kopfzeile oben (Wert links, klares SVG-Farbsymbol rechts)
+   plus großzügiges, überlappungsfreies Mittelfeld darunter. */
 .pc-index {
   position: absolute;
-  top: 3.5cqw;
-  left: 5cqw;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 1.5cqw;
-  height: 24cqw;
+  top: 4.5cqw;
+  left: 6.5cqw;
+  right: 6.5cqw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+  height: 28cqw;
   white-space: nowrap;
   line-height: 1;
 }
-.pc-index.pc-index-bottom { top: auto; left: auto; right: 5cqw; bottom: 3.5cqw; rotate: 180deg; }
-.pc-rank { font-size: clamp(9px, 23cqw, 24px); font-weight: 900; letter-spacing: -.05em; }
-.pc-index .pc-pip { font-size: clamp(8px, 17cqw, 18px); }
+.pc-rank {
+  font-size: clamp(11px, 31cqw, 36px);
+  font-weight: 900;
+  letter-spacing: -.05em;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}
+.pc-rank.pc-rank-10 {
+  font-size: clamp(10px, 27cqw, 32px);
+  letter-spacing: -.09em;
+}
+.pc-index .pc-pip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(10px, 26cqw, 30px);
+  height: clamp(10px, 26cqw, 30px);
+  flex: 0 0 auto;
+}
+.pc-suit-svg, .pc-crest-svg { display: block; width: 100%; height: 100%; }
 
 .pc-center { position: absolute; inset: 0; }
-.pc-center i { position: absolute; font-style: normal; translate: -50% -50%; font-size: clamp(7px, 19cqw, 21px); line-height: 1; }
-.pc-dense .pc-center i { font-size: clamp(6px, 16.5cqw, 18px); }
+.pc-center i {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(8px, 21cqw, 24px);
+  height: clamp(8px, 21cqw, 24px);
+  font-style: normal;
+  translate: -50% -50%;
+  line-height: 1;
+}
+.pc-dense .pc-center i {
+  width: clamp(7px, 18cqw, 20px);
+  height: clamp(7px, 18cqw, 20px);
+}
 .pc-center i.pc-inv { rotate: 180deg; }
-.pc-ace i { font-size: clamp(14px, 56cqw, 58px); }
-.pc-ace[data-suit] i { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .08)); }
 
-/* Bildkarten: gerahmtes Feld mit Serifen-Initial und Panda-Emblem. */
+/* Großbild-Karten (Ü50-Modus): EIN klares großes Symbol im Zentrum statt Pip-Geflimmer. */
+.pc-jumbo-frame {
+  position: absolute;
+  left: 9cqw;
+  right: 9cqw;
+  top: 32%;
+  bottom: 7%;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: clamp(3px, 5cqw, 8px);
+  background: linear-gradient(180deg, color-mix(in srgb, currentColor 4%, transparent), transparent);
+}
+.pc-jumbo-suit {
+  width: 62cqw;
+  height: 62cqw;
+  max-width: 82%;
+  max-height: 82%;
+}
+
+/* Asse: warm goldgerahmtes Medaillon, sticht sofort ins Auge. */
+.pc-ace-medallion {
+  position: absolute;
+  left: 9cqw;
+  right: 9cqw;
+  top: 31%;
+  bottom: 7%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid color-mix(in srgb, var(--pc-gold) 75%, currentColor);
+  border-radius: clamp(4px, 6cqw, 10px);
+  background: radial-gradient(circle, color-mix(in srgb, var(--pc-gold) 16%, var(--pc-face)), transparent 75%);
+}
+.pc-ace-medallion .pc-suit-svg {
+  width: 64cqw;
+  height: 64cqw;
+  max-width: 84%;
+  max-height: 84%;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .1));
+}
+
+/* Bildkarten: gerahmtes Feld mit SVG-Krone/Emblem, Großbuchstabe und klarem Farbsymbol. */
 .pc-court {
   position: absolute;
-  left: 20cqw;
-  right: 20cqw;
-  top: 27%;
-  bottom: 27%;
+  left: 9cqw;
+  right: 9cqw;
+  top: 31%;
+  bottom: 7%;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
   place-items: center;
   overflow: hidden;
-  border: 1.5px solid currentColor;
-  border-radius: 3cqw;
+  padding: 3cqw 0;
+  border: 1.5px solid color-mix(in srgb, currentColor 65%, transparent);
+  border-radius: clamp(3px, 5cqw, 7px);
   background:
-    repeating-linear-gradient(45deg, color-mix(in srgb, currentColor 9%, transparent) 0 4%, transparent 4% 8%),
-    color-mix(in srgb, var(--pc-face) 94%, currentColor);
+    repeating-linear-gradient(45deg, color-mix(in srgb, currentColor 6%, transparent) 0 4%, transparent 4% 8%),
+    color-mix(in srgb, var(--pc-face) 95%, currentColor);
 }
-.pc-court .pc-letter { align-self: start; margin-top: -1cqw; font: 700 clamp(12px, 36cqw, 40px)/1 Georgia, "Times New Roman", serif; }
-.pc-court .pc-crest { margin-top: 2cqw; font-size: clamp(7px, 14cqw, 16px); line-height: 1.15; }
+.pc-court .pc-crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(10px, 24cqw, 26px);
+  height: clamp(8px, 18cqw, 20px);
+  color: color-mix(in srgb, #9c6a00 62%, currentColor);
+}
+.pc-court .pc-letter {
+  font: 800 clamp(12px, 34cqw, 38px)/1 Georgia, "Times New Roman", serif;
+}
+.pc-court .pc-court-suit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(10px, 26cqw, 28px);
+  height: clamp(10px, 26cqw, 28px);
+}
 
-/* Sehr schmale Karten (unter ~36 px): nur der obere Index bleibt sichtbar. */
-@container (max-width: 36px) {
-  .pc-index.pc-index-bottom, .pc-court .pc-crest { display: none; }
-  .pc-court { grid-template-rows: 1fr; }
-  .pc-court .pc-letter { align-self: center; margin-top: 0; }
-  .pc-center i { font-size: 16cqw; }
+/* Sehr schmale Karten (unter ~44 px): platzsparend & dennoch scharf. */
+@container (max-width: 44px) {
+  .pc-index.pc-index-top { top: 3cqw; left: 4cqw; right: 4cqw; height: 32cqw; }
+  .pc-rank { font-size: clamp(9px, 35cqw, 16px); }
+  .pc-rank.pc-rank-10 { font-size: clamp(8px, 31cqw, 14px); }
+  .pc-index .pc-pip { width: clamp(8px, 28cqw, 13px); height: clamp(8px, 28cqw, 13px); }
+  .pc-court, .pc-jumbo-frame, .pc-ace-medallion {
+    left: 6cqw;
+    right: 6cqw;
+    top: 33%;
+    bottom: 5%;
+    border-width: 1px;
+    padding: 1cqw 0;
+  }
+  .pc-court { grid-template-rows: 1fr auto; }
+  .pc-court .pc-crest { display: none; }
+  .pc-court .pc-letter { font-size: clamp(10px, 36cqw, 18px); }
+  .pc-court .pc-court-suit { width: clamp(8px, 26cqw, 12px); height: clamp(8px, 26cqw, 12px); }
+  .pc-center i { width: 17cqw; height: 17cqw; }
 }
 
 /* --- Rückseite ----------------------------------------------------------- */
@@ -175,11 +276,13 @@ html[data-game-style] .card.covered { filter: none; }
 }
 .pc-card.pc-drag-source { opacity: .32; box-shadow: none; }
 .pc-drop-hover {
-  outline: 3px solid var(--pc-drop) !important;
+  outline: 3.5px solid #ffd76a !important;
   outline-offset: 2px;
-  background-color: rgba(123, 227, 195, .18) !important;
+  background-color: rgba(255, 215, 106, .24) !important;
 }
-.pc-legal { box-shadow: inset 0 0 0 2px rgba(123, 227, 195, .55); }
+.pc-legal {
+  box-shadow: inset 0 0 0 2.5px rgba(255, 215, 106, .85), 0 0 0 2px rgba(255, 215, 106, .45);
+}
 @media (hover: hover) {
   .pc-card:not(.pc-back):not(:disabled):not(.pc-drag-source):hover { filter: brightness(1.04); box-shadow: var(--pc-shadow-lift); }
 }
@@ -242,6 +345,15 @@ html[data-game-style="contrast"] .pc-deck-toggle[aria-pressed="false"] .pc-deck-
 html[data-game-style="contrast"] .pc-deck-toggle[aria-pressed="false"] .pc-deck-green { color: #fff; }
 html[data-game-style="night"] .pc-deck-toggle[aria-pressed="false"] .pc-deck-blue,
 html[data-game-style="night"] .pc-deck-toggle[aria-pressed="false"] .pc-deck-green { color: #f3f7f5; }
+html[data-game-style="panda"] .pc-deck-toggle[aria-pressed="true"] .pc-deck-red { color: #ff8b9c; }
+html[data-game-style="panda"] .pc-deck-toggle[aria-pressed="true"] .pc-deck-blue { color: #8cc4ff; }
+html[data-game-style="panda"] .pc-deck-toggle[aria-pressed="true"] .pc-deck-green { color: #7ef2aa; }
+html[data-game-style="night"] .pc-deck-toggle[aria-pressed="true"] .pc-deck-red,
+html[data-game-style="contrast"] .pc-deck-toggle[aria-pressed="true"] .pc-deck-red { color: #9e0019; }
+html[data-game-style="night"] .pc-deck-toggle[aria-pressed="true"] .pc-deck-blue,
+html[data-game-style="contrast"] .pc-deck-toggle[aria-pressed="true"] .pc-deck-blue { color: #00318f; }
+html[data-game-style="night"] .pc-deck-toggle[aria-pressed="true"] .pc-deck-green,
+html[data-game-style="contrast"] .pc-deck-toggle[aria-pressed="true"] .pc-deck-green { color: #00541f; }
 
 @media (prefers-reduced-motion: reduce) {
   .pc-flying, .pc-ghost.pc-ghost-return { transition: none; }

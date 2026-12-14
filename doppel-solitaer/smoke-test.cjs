@@ -78,26 +78,28 @@ assert.equal(E.isValidSequence([card(1, 'S', 9, false)]), false);
   assert.equal(E.canMoveToTableau(state, { zone: 'tableau', col: 1, index: 0 }, 2), false);
 }
 
-// 5. Acht flexible Fundamente: jedes Ass auf jeden freien Platz, zweites Ass gleicher Farbe auf eigenen Stapel.
+// 5. Acht fest farbcodierte Fundamente (♠ ♥ ♦ ♣ · ♠ ♥ ♦ ♣): jedes Ass auf ein passendes Symbol-Feld.
 {
   const state = fixture();
+  assert.deepEqual([...E.FOUNDATION_SUITS], ['S', 'H', 'D', 'C', 'S', 'H', 'D', 'C']);
   state.tableau[0] = [card(1, 'H', 1)];
   state.tableau[1] = [card(2, 'H', 1)];
   state.tableau[2] = [card(3, 'H', 2)];
-  assert.equal(E.canMoveToFoundation(state, { zone: 'tableau', col: 0, index: 0 }, 4), true);
-  assert.equal(E.move(state, { zone: 'tableau', col: 0, index: 0 }, { zone: 'foundation', pile: 4 }).ok, true);
-  assert.equal(E.canMoveToFoundation(state, { zone: 'tableau', col: 1, index: 0 }, 4), false, 'Zweites Ass nicht auf belegtes Fundament');
-  assert.equal(E.canMoveToFoundation(state, { zone: 'tableau', col: 1, index: 0 }, 0), true, 'Zweites Herz-Ass startet eigenes Fundament');
-  assert.equal(E.move(state, { zone: 'tableau', col: 1, index: 0 }, { zone: 'foundation', pile: 0 }).ok, true);
-  assert.equal(E.canMoveToFoundation(state, { zone: 'tableau', col: 2, index: 0 }, 0), true);
-  assert.equal(E.canMoveToFoundation(state, { zone: 'tableau', col: 2, index: 0 }, 4), true);
-  assert.equal(E.move(state, { zone: 'tableau', col: 2, index: 0 }, { zone: 'foundation', pile: 0 }).ok, true);
-  assert.equal(state.foundations[0].length, 2);
+  assert.equal(E.canMoveToFoundation(state, { zone: 'tableau', col: 0, index: 0 }, 0), false, 'Herz-Ass nicht auf Pik-Feld');
+  assert.equal(E.canMoveToFoundation(state, { zone: 'tableau', col: 0, index: 0 }, 5), true, 'Herz-Ass passt auf zweites Herz-Feld');
+  assert.equal(E.move(state, { zone: 'tableau', col: 0, index: 0 }, { zone: 'foundation', pile: 5 }).ok, true);
+  assert.equal(E.canMoveToFoundation(state, { zone: 'tableau', col: 1, index: 0 }, 5), false, 'Zweites Ass nicht auf belegtes Fundament');
+  assert.equal(E.canMoveToFoundation(state, { zone: 'tableau', col: 1, index: 0 }, 1), true, 'Zweites Herz-Ass startet erstes Herz-Fundament');
+  assert.equal(E.move(state, { zone: 'tableau', col: 1, index: 0 }, { zone: 'foundation', pile: 1 }).ok, true);
+  assert.equal(E.canMoveToFoundation(state, { zone: 'tableau', col: 2, index: 0 }, 1), true);
+  assert.equal(E.canMoveToFoundation(state, { zone: 'tableau', col: 2, index: 0 }, 5), true);
+  assert.equal(E.move(state, { zone: 'tableau', col: 2, index: 0 }, { zone: 'foundation', pile: 1 }).ok, true);
+  assert.equal(state.foundations[1].length, 2);
   // Fundament-zu-Fundament-Jonglage bleibt verboten; Rückzug ins Tableau bleibt legal.
-  assert.equal(E.canMoveToFoundation(state, { zone: 'foundation', pile: 4 }, 7), false);
+  assert.equal(E.canMoveToFoundation(state, { zone: 'foundation', pile: 5 }, 7), false);
   state.tableau[3] = [card(4, 'S', 3)];
-  assert.equal(E.move(state, { zone: 'foundation', pile: 0 }, { zone: 'tableau', col: 3 }).ok, true);
-  assert.equal(state.foundations[0].length, 1);
+  assert.equal(E.move(state, { zone: 'foundation', pile: 1 }, { zone: 'tableau', col: 3 }).ok, true);
+  assert.equal(state.foundations[1].length, 1);
 }
 
 // 6. Sichere Fundament-Prüfung berücksichtigt BEIDE gegnerische Stapel je Farbe!
@@ -105,9 +107,9 @@ assert.equal(E.isValidSequence([card(1, 'S', 9, false)]), false);
   const state = fixture();
   // Ein Pik-Stapel auf 2, zweiter Pik-Stapel noch leer -> Herz 3 ist NICHT sicher (zweites 2♠ fehlt noch!).
   state.foundations[0] = [card(1, 'S', 1), card(2, 'S', 2)];
-  state.foundations[1] = [card(3, 'C', 1), card(4, 'C', 2)];
-  state.foundations[2] = [card(5, 'C', 1), card(6, 'C', 2)];
-  state.foundations[3] = [card(7, 'H', 1), card(8, 'H', 2)];
+  state.foundations[1] = [card(7, 'H', 1), card(8, 'H', 2)];
+  state.foundations[3] = [card(3, 'C', 1), card(4, 'C', 2)];
+  state.foundations[7] = [card(5, 'C', 1), card(6, 'C', 2)];
   const heart3 = card(9, 'H', 3);
   state.tableau[0] = [heart3];
   assert.equal(E.isSafeFoundationCard(state, heart3), false, 'Ohne zweites 2♠ darf 3♥ nicht automatisch hochgezogen werden');
@@ -121,12 +123,12 @@ assert.equal(E.isValidSequence([card(1, 'S', 9, false)]), false);
   const state = fixture();
   state.tableau[0] = [card(1, 'S', 13)]; // König liegt schon ganz unten auf leerer Basis
   state.tableau[1] = [card(2, 'C', 4, false), card(3, 'H', 13)]; // König deckt verdeckte Karte zu
-  state.tableau[2] = [card(4, 'D', 1)]; // Ass
+  state.tableau[2] = [card(4, 'D', 1)]; // Karo-Ass
   assert.equal(E.findBestMoveForSource(state, { zone: 'tableau', col: 0, index: 0 }), null, 'König auf Basis nicht in andere leere Spalte');
   const kingDest = E.findBestMoveForSource(state, { zone: 'tableau', col: 1, index: 1 });
   assert.deepEqual(kingDest, { zone: 'tableau', col: 3 }, 'König über verdeckter Karte springt in leere Spalte');
   const aceDest = E.findBestMoveForSource(state, { zone: 'tableau', col: 2, index: 0 });
-  assert.deepEqual(aceDest, { zone: 'foundation', pile: 0 }, 'Ass springt direkt aufs erste freie Fundament');
+  assert.deepEqual(aceDest, { zone: 'foundation', pile: 2 }, 'Karo-Ass springt direkt aufs passende Karo-Fundament');
 }
 
 // 8. Komplettes Auto-Aufräumen (isTriviallyWon + autoFoundation) bis zum 104/104-Sieg!
@@ -218,6 +220,25 @@ for (let seed = 0; seed < 150; seed += 1) {
   assert.equal(E.validateState(badFoundation), true);
   badFoundation.foundations[0][0].rank = 2;
   assert.equal(E.validateState(badFoundation), false);
+
+  // Migration alter v2.9-Spielstände auf feste Fundament-Indizes
+  const legacy = E.createState({ seed: 'mig-4', drawCount: 1 });
+  const pullAce = suit => {
+    const idx = legacy.stock.findIndex(c => c.suit === suit && c.rank === 1);
+    assert.ok(idx >= 0, `Ass ${suit} im Talon vorhanden`);
+    const [picked] = legacy.stock.splice(idx, 1);
+    picked.faceUp = true;
+    return picked;
+  };
+  legacy.foundations[0].push(pullAce('H'));
+  legacy.foundations[1].push(pullAce('S'));
+  legacy.foundations[2].push(pullAce('C'));
+  assert.equal(E.validateState(legacy), false, 'Falsch zugeordnete Alt-Fundamente vor Migration');
+  E.normalizeLegacyFoundations(legacy);
+  assert.equal(E.validateState(legacy), true, 'Migration sortiert Alt-Fundamente verlustfrei');
+  assert.equal(legacy.foundations[0][0].suit, 'S');
+  assert.equal(legacy.foundations[1][0].suit, 'H');
+  assert.equal(legacy.foundations[3][0].suit, 'C');
 }
 
 // 12. Tagesdeal und Deal-Code reproduzierbar.
@@ -229,9 +250,9 @@ const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const js = fs.readFileSync(path.join(__dirname, 'game.js'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
 for (const pattern of [
-  /lang="de"/, /engine\.js/, /game\.js" defer/, /\.\.\/shared\/game-shell\.js/,
+  /lang="de"/, /data-card-face="jumbo"/, /engine\.js/, /game\.js" defer/, /\.\.\/shared\/game-shell\.js/,
   /role="status"[^>]*aria-live="polite"/, /role="dialog"[^>]*aria-modal="true"/,
-  /id="hint"/, /id="daily"/, /id="restart"/, /id="draw-mode"/, /id="one-click"/
+  /id="hint"/, /id="daily"/, /id="restart"/, /id="draw-mode"/, /id="one-click"/, /id="deck-colors"/
 ]) assert.match(html, pattern);
 assert.doesNotMatch(html, /onclick=/);
 assert.doesNotMatch(html, /https?:\/\//);
@@ -240,6 +261,11 @@ assert.match(js, /GameCards\.makeDraggable/);
 assert.match(js, /GameCards\.flip/);
 assert.match(html, /shared\/card-deck\.js/);
 assert.match(js, /visibilitychange/);
+assert.match(js, /addEventListener\(['"]blur['"]/);
+assert.match(js, /addEventListener\(['"]focus['"]/);
+assert.match(js, /addEventListener\(['"]pagehide['"]/);
+assert.match(js, /addEventListener\(['"]pageshow['"]/);
+assert.match(js, /addEventListener\(['"]beforeunload['"]/);
 assert.match(js, /localStorage/);
 assert.match(css, /grid-template-columns:\s*repeat\(9/);
 assert.match(css, /grid-template-columns:\s*repeat\(8/);

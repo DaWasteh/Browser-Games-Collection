@@ -1534,7 +1534,97 @@ try {
         };
       })()`);
       assert(tabletFit.count === 20 && tabletFit.fitsInViewport, `doppel-solitaer: 20-card tablet stack clips viewport ${JSON.stringify(tabletFit)}`);
+
+      // Desktop 1280×800: große Karten, straffe Abstände, 8 feste Farb-Fundamente, 4-Farben-Sync, Rechtsklick & Auto-Pause-Uhr.
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
+      const desktopV3 = await evaluate(`(async () => {
+        DoppelSolitaer.setOneClick(false);
+        DoppelSolitaer.newGame({ seed: 'doppel-smoke-deal', drawCount: 3, dealType: 'random' });
+        await new Promise(resolve => setTimeout(resolve, 600));
+        const fnds = [...document.querySelectorAll('#foundations .foundation')];
+        const fndSuits = fnds.map(el => el.dataset.suit || '');
+        const fndHasSvg = fnds.every(el => !!el.querySelector('svg.pc-suit-svg'));
+        const col0 = document.querySelector('#tableau .column:nth-child(1)');
+        const col1 = document.querySelector('#tableau .column:nth-child(2)');
+        const card0 = col0 && col0.querySelector('.card:last-child');
+        const col0Rect = col0.getBoundingClientRect();
+        const col1Rect = col1.getBoundingClientRect();
+        const card0Rect = card0.getBoundingClientRect();
+
+        // 4-Farben-Schalter synchron mit Toolbar-Schalter
+        const deckBtn = document.getElementById('deck-colors');
+        const toolbarDeckBtn = document.querySelector('.pc-deck-toggle');
+        const initialDeck = document.documentElement.dataset.cardDeck;
+        deckBtn.click();
+        const afterOn = document.documentElement.dataset.cardDeck === 'four'
+          && deckBtn.getAttribute('aria-pressed') === 'true'
+          && (!toolbarDeckBtn || toolbarDeckBtn.getAttribute('aria-pressed') === 'true');
+        deckBtn.click();
+        const afterOff = document.documentElement.dataset.cardDeck === 'classic'
+          && deckBtn.getAttribute('aria-pressed') === 'false'
+          && (!toolbarDeckBtn || toolbarDeckBtn.getAttribute('aria-pressed') === 'false');
+
+        // Rechtsklick legt Ass aus Spalte 8 direkt aufs passende Farb-Fundament
+        const aceCard = document.querySelector('#tableau .column:nth-child(8) .card:last-child');
+        if (aceCard) aceCard.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        const stAfterCtx = DoppelSolitaer.getState();
+        const ctxAcePile = stAfterCtx.foundations.findIndex(pile => pile.length === 1 && pile[0].rank === 1);
+        const ctxSuitMatch = ctxAcePile !== -1 && stAfterCtx.foundations[ctxAcePile][0].suit === DoppelSolitaerEngine.foundationSuit(ctxAcePile);
+
+        // Auto-Pause-Uhr bei blur / focus / Zurück-Button
+        window.dispatchEvent(new Event('focus'));
+        const runningAfterFocus = DoppelSolitaer.getState().clockRunning === true;
+        window.dispatchEvent(new Event('blur'));
+        const pausedAfterBlur = DoppelSolitaer.getState().clockRunning === false;
+        const elapsedAtBlur = DoppelSolitaer.getState().elapsedMs;
+        await new Promise(resolve => setTimeout(resolve, 320));
+        const elapsedStillFrozen = Math.abs(DoppelSolitaer.getState().elapsedMs - elapsedAtBlur) <= 5;
+        const savedAfterBlur = JSON.parse(localStorage.getItem('doppel-solitaer-save-v1') || 'null');
+        const savedMatchesBlur = savedAfterBlur && Math.abs(savedAfterBlur.elapsedMs - elapsedAtBlur) <= 15;
+
+        window.dispatchEvent(new Event('focus'));
+        const resumedAfterFocus = DoppelSolitaer.getState().clockRunning === true;
+
+        const backLink = document.querySelector('a.back');
+        const preventNav = e => e.preventDefault();
+        backLink.addEventListener('click', preventNav);
+        backLink.click();
+        backLink.removeEventListener('click', preventNav);
+        const pausedOnBack = DoppelSolitaer.getState().clockRunning === false;
+        const elapsedOnBack = DoppelSolitaer.getState().elapsedMs;
+        const savedOnBack = JSON.parse(localStorage.getItem('doppel-solitaer-save-v1') || 'null');
+        const savedMatchesBack = savedOnBack && Math.abs(savedOnBack.elapsedMs - elapsedOnBack) <= 15;
+
+        window.dispatchEvent(new Event('focus'));
+        return {
+          fndSuits,
+          fndHasSvg,
+          colWidth: Math.round(col0Rect.width),
+          cardWidth: Math.round(card0Rect.width),
+          cardFillsCol: Math.abs(card0Rect.width - col0Rect.width) <= 3,
+          colGap: Math.round(col1Rect.left - col0Rect.right),
+          deckSynced: initialDeck === 'classic' && afterOn && afterOff,
+          ctxSuitMatch,
+          runningAfterFocus,
+          pausedAfterBlur,
+          elapsedStillFrozen,
+          savedMatchesBlur,
+          resumedAfterFocus,
+          pausedOnBack,
+          savedMatchesBack
+        };
+      })()`);
+      assert(JSON.stringify(desktopV3.fndSuits) === JSON.stringify(['S', 'H', 'D', 'C', 'S', 'H', 'D', 'C']) && desktopV3.fndHasSvg,
+        `doppel-solitaer: fixed foundation suits/SVGs failed ${JSON.stringify(desktopV3)}`);
+      assert(desktopV3.cardWidth >= 105 && desktopV3.cardFillsCol && desktopV3.colGap >= 2 && desktopV3.colGap <= 14,
+        `doppel-solitaer: desktop v3 card size/spacing failed ${JSON.stringify(desktopV3)}`);
+      assert(desktopV3.deckSynced, `doppel-solitaer: 4-color deck button sync failed ${JSON.stringify(desktopV3)}`);
+      assert(desktopV3.ctxSuitMatch, `doppel-solitaer: contextmenu quick-move failed ${JSON.stringify(desktopV3)}`);
+      assert(
+        desktopV3.runningAfterFocus && desktopV3.pausedAfterBlur && desktopV3.elapsedStillFrozen &&
+        desktopV3.savedMatchesBlur && desktopV3.resumedAfterFocus && desktopV3.pausedOnBack && desktopV3.savedMatchesBack,
+        `doppel-solitaer: auto-pause timer checks failed ${JSON.stringify(desktopV3)}`
+      );
     }
 
     if (game === 'texttl') {
@@ -1709,7 +1799,7 @@ try {
     };
   })()`);
   assert(launcher.count === 21 && launcher.unique === 21 && launcher.allTargetsLoad && launcher.headerCount === '21', `launcher: expected 21 unique loadable games ${JSON.stringify(launcher)}`);
-  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 2.9') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.hasDoppelSolitaer && launcher.actionChip && !launcher.overflow, `launcher: v2.9 integration is incomplete ${JSON.stringify(launcher)}`);
+  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 3.0') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.hasDoppelSolitaer && launcher.actionChip && !launcher.overflow, `launcher: v3.0 integration is incomplete ${JSON.stringify(launcher)}`);
 
   // v1.9: Kategorie-Chips, Suche und Ton-Schalter des Launchers.
   const launcherFilters = await evaluate(`(async () => {

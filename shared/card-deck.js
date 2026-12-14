@@ -11,6 +11,7 @@
 (() => {
   'use strict';
 
+  const SVG_NS = 'http://www.w3.org/2000/svg';
   const DECK_KEY = 'browser-games-deck';
   const SUIT_KEYS = {
     S: 'S', H: 'H', D: 'D', C: 'C',
@@ -19,21 +20,18 @@
     spades: 'S', hearts: 'H', diamonds: 'D', clubs: 'C'
   };
   const SYMBOLS = { S: '♠', H: '♥', D: '♦', C: '♣' };
-  const CRESTS = { 11: '🎋', 12: '🌸', 13: '👑' };
   const DEFAULT_LABELS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K'];
-  // Pip-Positionen in Prozent; drittes Feld = um 180° gedrehte untere Hälfte.
-  // Das Pip-Feld liegt zwischen 29,5 % und 70,5 % der Kartenhöhe, damit es sich
-  // weder mit dem oberen noch mit dem gespiegelten unteren Eckindex überschneidet.
+  // Pip-Positionen in Prozent für klassische Karten (35–83 % Höhe, unterhalb der Kopfzeile).
   const PIPS = {
-    2: [[50, 29.5], [50, 70.5, 1]],
-    3: [[50, 29.5], [50, 50], [50, 70.5, 1]],
-    4: [[31, 29.5], [69, 29.5], [31, 70.5, 1], [69, 70.5, 1]],
-    5: [[31, 29.5], [69, 29.5], [50, 50], [31, 70.5, 1], [69, 70.5, 1]],
-    6: [[31, 29.5], [69, 29.5], [31, 50], [69, 50], [31, 70.5, 1], [69, 70.5, 1]],
-    7: [[31, 29.5], [69, 29.5], [50, 40], [31, 50], [69, 50], [31, 70.5, 1], [69, 70.5, 1]],
-    8: [[31, 29.5], [69, 29.5], [50, 40], [31, 50], [69, 50], [50, 60, 1], [31, 70.5, 1], [69, 70.5, 1]],
-    9: [[31, 29.5], [69, 29.5], [31, 43.2], [69, 43.2], [50, 50], [31, 56.8, 1], [69, 56.8, 1], [31, 70.5, 1], [69, 70.5, 1]],
-    10: [[31, 29.5], [69, 29.5], [50, 36.4], [31, 43.2], [69, 43.2], [31, 56.8, 1], [69, 56.8, 1], [50, 63.6, 1], [31, 70.5, 1], [69, 70.5, 1]]
+    2: [[50, 36], [50, 82, 1]],
+    3: [[50, 35], [50, 59], [50, 83, 1]],
+    4: [[32, 36], [68, 36], [32, 82, 1], [68, 82, 1]],
+    5: [[32, 36], [68, 36], [50, 59], [32, 82, 1], [68, 82, 1]],
+    6: [[32, 35], [68, 35], [32, 59], [68, 59], [32, 83, 1], [68, 83, 1]],
+    7: [[32, 35], [68, 35], [50, 47], [32, 59], [68, 59], [32, 83, 1], [68, 83, 1]],
+    8: [[32, 35], [68, 35], [50, 47], [32, 59], [68, 59], [50, 71, 1], [32, 83, 1], [68, 83, 1]],
+    9: [[32, 35], [68, 35], [32, 51], [68, 51], [50, 59], [32, 67, 1], [68, 67, 1], [32, 83, 1], [68, 83, 1]],
+    10: [[32, 35], [68, 35], [50, 43], [32, 51], [68, 51], [32, 67, 1], [68, 67, 1], [50, 75, 1], [32, 83, 1], [68, 83, 1]]
   };
 
   const reduceQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -43,6 +41,73 @@
     return SUIT_KEYS[suit] || SUIT_KEYS[String(suit).toLowerCase()] || 'S';
   }
 
+  function svgEl(tag, attrs) {
+    const node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(key => node.setAttribute(key, String(attrs[key])));
+    }
+    return node;
+  }
+
+  function suitSvg(suit) {
+    const key = suitKey(suit);
+    const svg = svgEl('svg', {
+      viewBox: '0 0 24 24',
+      class: 'pc-suit-svg',
+      'aria-hidden': 'true',
+      fill: 'currentColor',
+      'data-suit-shape': key
+    });
+    if (key === 'S') {
+      svg.append(svgEl('path', {
+        d: 'M12 1.4 C9.1 6.3 3 10.1 3 14.4 C3 17.6 5.5 19.4 8.1 19.4 C9.6 19.4 10.7 18.7 11.2 17.8 C11 19.8 10.1 21.3 8.4 22.6 L15.6 22.6 C13.9 21.3 13 19.8 12.8 17.8 C13.3 18.7 14.4 19.4 15.9 19.4 C18.5 19.4 21 17.6 21 14.4 C21 10.1 14.9 6.3 12 1.4 Z'
+      }));
+    } else if (key === 'C') {
+      svg.append(
+        svgEl('circle', { cx: 12, cy: 6.1, r: 4.15 }),
+        svgEl('circle', { cx: 6.2, cy: 13.5, r: 4.15 }),
+        svgEl('circle', { cx: 17.8, cy: 13.5, r: 4.15 }),
+        svgEl('circle', { cx: 12, cy: 11.8, r: 2.5 }),
+        svgEl('path', { d: 'M10.8 14.6 L13.2 14.6 L15.4 22.6 L8.6 22.6 Z' })
+      );
+    } else if (key === 'H') {
+      svg.append(svgEl('path', {
+        d: 'M12 22.2 C11.3 21.6 2.2 15.1 2.2 8.7 C2.2 5 5.1 2.3 8.5 2.3 C10.4 2.3 11.5 3.6 12 5.4 C12.5 3.6 13.6 2.3 15.5 2.3 C18.9 2.3 21.8 5 21.8 8.7 C21.8 15.1 12.7 21.6 12 22.2 Z'
+      }));
+    } else {
+      svg.append(svgEl('path', { d: 'M12 1.5 L20.9 12 L12 22.5 L3.1 12 Z' }));
+    }
+    return svg;
+  }
+
+  function courtCrestSvg(rank) {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 28 20',
+      class: 'pc-crest-svg',
+      'aria-hidden': 'true',
+      fill: 'currentColor'
+    });
+    if (rank === 13) {
+      svg.append(
+        svgEl('path', { d: 'M3 15.6 L2 5 L8.5 10.5 L14 2.6 L19.5 10.5 L26 5 L25 15.6 Z' }),
+        svgEl('rect', { x: 3, y: 16.8, width: 22, height: 2, rx: 0.8 })
+      );
+    } else if (rank === 12) {
+      svg.append(
+        svgEl('path', { d: 'M4 15.6 L3.6 7 L9.5 11.5 L14 3.5 L18.5 11.5 L24.4 7 L24 15.6 Z' }),
+        svgEl('circle', { cx: 14, cy: 2.3, r: 1.4 }),
+        svgEl('circle', { cx: 3.8, cy: 5.5, r: 1.2 }),
+        svgEl('circle', { cx: 24.2, cy: 5.5, r: 1.2 }),
+        svgEl('rect', { x: 4, y: 16.8, width: 20, height: 1.8, rx: 0.8 })
+      );
+    } else {
+      svg.append(
+        svgEl('path', { d: 'M14 1.8 L22 5.2 L20.6 13.4 C19.9 16.4 17.1 18.2 14 19.2 C10.9 18.2 8.1 16.4 7.4 13.4 L6 5.2 Z' })
+      );
+    }
+    return svg;
+  }
+
   function span(className, text) {
     const node = document.createElement('span');
     node.className = className;
@@ -50,24 +115,24 @@
     return node;
   }
 
-  function pipNode(symbol, x, y, inverted) {
+  function pipNode(key, x, y, inverted) {
     const pip = document.createElement('i');
-    pip.textContent = symbol;
     pip.style.left = `${x}%`;
     pip.style.top = `${y}%`;
     if (inverted) pip.classList.add('pc-inv');
+    pip.append(suitSvg(key));
     return pip;
   }
 
   /* Räumt alle Kartenmerkmale von einem Element (z. B. leere Ablage). */
   function clear(element) {
-    element.classList.remove('pc-card', 'pc-back', 'pc-ace', 'pc-court-card', 'pc-dense');
+    element.classList.remove('pc-card', 'pc-back', 'pc-ace', 'pc-court-card', 'pc-dense', 'pc-jumbo');
     delete element.dataset.suit;
     delete element.dataset.cardId;
     element.replaceChildren();
   }
 
-  /* card: { rank: 1–13, suit: 'S'|'♠'|'spade'…, label?: 'K', faceDown?: bool, id?: string|number } */
+  /* card: { rank: 1–13, suit: 'S'|'♠'|'spade'…, label?: 'K', faceDown?: bool, jumbo?: bool, id?: string|number } */
   function face(element, card) {
     element.classList.add('pc-card');
     element.replaceChildren();
@@ -75,35 +140,50 @@
     else delete element.dataset.cardId;
     if (!card || card.faceDown) {
       element.classList.add('pc-back');
-      element.classList.remove('pc-ace', 'pc-court-card', 'pc-dense');
+      element.classList.remove('pc-ace', 'pc-court-card', 'pc-dense', 'pc-jumbo');
       delete element.dataset.suit;
       return element;
     }
     element.classList.remove('pc-back');
     const key = suitKey(card.suit);
-    const symbol = SYMBOLS[key];
     const rank = Number(card.rank);
     const label = card.label != null ? String(card.label) : DEFAULT_LABELS[rank] || String(rank);
+    const isJumbo = !!(card.jumbo || document.documentElement.dataset.cardFace === 'jumbo');
     element.dataset.suit = key;
     element.classList.toggle('pc-ace', rank === 1);
     element.classList.toggle('pc-court-card', rank >= 11);
-    element.classList.toggle('pc-dense', rank >= 9 && rank <= 10);
+    element.classList.toggle('pc-dense', !isJumbo && rank >= 9 && rank <= 10);
+    element.classList.toggle('pc-jumbo', isJumbo);
 
     const top = span('pc-index pc-index-top');
-    top.append(span('pc-rank', label), span('pc-pip', symbol));
-    const bottom = span('pc-index pc-index-bottom');
-    bottom.append(span('pc-rank', label), span('pc-pip', symbol));
+    const rankSpan = span(`pc-rank${label === '10' ? ' pc-rank-10' : ''}`, label);
+    const pipSpan = span('pc-pip');
+    pipSpan.append(suitSvg(key));
+    top.append(rankSpan, pipSpan);
+
     const center = span('pc-center');
     if (rank === 1) {
-      center.append(pipNode(symbol, 50, 50, false));
+      const medallion = span('pc-ace-medallion');
+      medallion.append(suitSvg(key));
+      center.append(medallion);
     } else if (rank >= 11) {
       const court = span('pc-court');
-      court.append(span('pc-crest', CRESTS[rank] || ''), span('pc-letter', label));
+      const crest = span('pc-crest');
+      crest.append(courtCrestSvg(rank));
+      const courtSuit = span('pc-court-suit');
+      courtSuit.append(suitSvg(key));
+      court.append(crest, span('pc-letter', label), courtSuit);
       center.append(court);
+    } else if (isJumbo) {
+      const frame = span('pc-jumbo-frame');
+      const bigSuit = suitSvg(key);
+      bigSuit.classList.add('pc-jumbo-suit');
+      frame.append(bigSuit);
+      center.append(frame);
     } else {
-      (PIPS[rank] || []).forEach(([x, y, inverted]) => center.append(pipNode(symbol, x, y, inverted)));
+      (PIPS[rank] || []).forEach(([x, y, inverted]) => center.append(pipNode(key, x, y, inverted)));
     }
-    element.append(top, center, bottom);
+    element.append(top, center);
     return element;
   }
 
@@ -210,7 +290,7 @@
      } */
   function makeDraggable(config) {
     const root = config.root;
-    const threshold = config.threshold || 7;
+    const threshold = config.threshold || 9;
     let drag = null;
     let frame = 0;
     let suppressUntil = 0;
@@ -243,9 +323,45 @@
       }
       const direct = probeTarget(current, x, y);
       if (direct) return direct;
+      let cardRect = null;
       if (current.ghost) {
         const rect = current.ghost.getBoundingClientRect();
-        return probeTarget(current, rect.left + rect.width / 2, rect.top + Math.min(rect.height * 0.45, rect.width * 0.6));
+        const probe = probeTarget(current, rect.left + rect.width / 2, rect.top + Math.min(rect.height * 0.45, rect.width * 0.6));
+        if (probe) return probe;
+        cardRect = {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: Math.min(rect.bottom, rect.top + current.rect.height)
+        };
+      }
+      if (cardRect && current.legal && current.legal.length) {
+        const cardCx = (cardRect.left + cardRect.right) / 2;
+        const cardCy = (cardRect.top + cardRect.bottom) / 2;
+        let best = null;
+        let bestArea = 0;
+        let bestDist = Infinity;
+        for (const el of current.legal) {
+          if (!el.isConnected) continue;
+          const r = el.getBoundingClientRect();
+          const pad = el.matches('[data-drop-foundation]') ? 16 : 10;
+          const left = Math.max(cardRect.left, r.left - pad);
+          const right = Math.min(cardRect.right, r.right + pad);
+          const top = Math.max(cardRect.top, r.top - pad);
+          const bottom = Math.min(cardRect.bottom, r.bottom + pad);
+          if (right <= left || bottom <= top) continue;
+          const area = (right - left) * (bottom - top);
+          const dist = Math.hypot(cardCx - (r.left + r.right) / 2, cardCy - (r.top + r.bottom) / 2);
+          if (area > bestArea || (area === bestArea && dist < bestDist)) {
+            best = el;
+            bestArea = area;
+            bestDist = dist;
+          }
+        }
+        if (best) return best;
+      }
+      if (typeof config.fallbackTarget === 'function') {
+        return config.fallbackTarget(current.payload, x, y, cardRect, current.legal || []);
       }
       return null;
     }
@@ -413,6 +529,9 @@
     if (persist) {
       try { window.localStorage.setItem(DECK_KEY, next); } catch (_error) { /* Speicher optional */ }
     }
+    try {
+      window.dispatchEvent(new CustomEvent('gamecards:deckchange', { detail: { deck: next } }));
+    } catch (_error) { /* optional */ }
   }
   function syncToggle(button) {
     const four = document.documentElement.dataset.cardDeck === 'four';
@@ -447,6 +566,6 @@
 
   window.GameCards = Object.freeze({
     face, clear, flip, deal, vanish, makeDraggable, reducedMotion,
-    suitKey, SYMBOLS, applyDeck, readDeck
+    suitKey, suitSvg, SYMBOLS, applyDeck, readDeck
   });
 })();

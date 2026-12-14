@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-card-face="jumbo">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -27,7 +27,7 @@
       </div>
       <span class="brand-mark" aria-hidden="true"><span>♠</span><span class="mark-red">♥</span></span>
     </div>
-    <p>Zwei vollständige Kartendecks auf neun Spalten und acht Fundamenten – wahlweise mit Ziehen, Antippen oder bequemem Ein-Klick-Zug.</p>
+    <p>Zwei Decks (104 Karten) im großen, klaren Kartenbild auf neun Spalten und acht festen Farb-Fundamenten (♠ ♥ ♦ ♣).</p>
   </header>
 
   <main>
@@ -53,6 +53,7 @@
       </label>
       <span id="draw-help" class="visually-hidden">Der Ziehmodus gilt für die gesamte Partie und kann nur vor dem ersten Zug geändert werden.</span>
       <button id="one-click" type="button" aria-pressed="false" title="Wenn aktiv, bewegt ein einziger Klick jede passende Karte sofort ans beste Ziel">☝️ Ein-Klick</button>
+      <button id="deck-colors" type="button" aria-pressed="false" title="Vierfarbiges Kartendeck (♦ blau, ♣ grün) umschalten">🎨 4 Farben</button>
       <button id="undo" type="button">↶ Rückgängig</button>
       <button id="hint" type="button">💡 Hinweis</button>
       <button id="auto" type="button">⤴ Sichere Züge</button>
@@ -76,7 +77,7 @@
         </div>
         <div class="pile-group foundation-group">
           <h2>Fundamente <span id="completed-piles" class="pile-sub">(0 / 8)</span></h2>
-          <div id="foundations" class="foundations" aria-label="Acht Fundamente"></div>
+          <div id="foundations" class="foundations" aria-label="Acht fest farbcodierte Fundamente"></div>
         </div>
       </div>
       <div id="tableau" class="tableau" role="group" aria-label="Neun Tableau-Spalten"></div>
@@ -89,19 +90,19 @@
       </div>
       <ol>
         <li><strong>Sortiere auf 9 Spalten</strong><span>Absteigend und abwechselnd rot/schwarz. Jede Karte existiert zweimal. Auf leere Spalten passt nur ein König.</span></li>
-        <li><strong>Bequem bewegen</strong><span>Ziehe Karten per Maus/Finger, tippe Karte &amp; Ziel an, mache einen Doppelklick – oder aktiviere oben <strong>Ein-Klick</strong> für sofortige Züge.</span></li>
-        <li><strong>Fülle 8 Fundamente</strong><span>Jedes Ass darf auf einen beliebigen freien Zielstapel und wächst nach Farbe bis zum König. Mit <strong>Sichere Züge</strong> räumst du schnell auf.</span></li>
+        <li><strong>Bequem bewegen</strong><span>Ziehe Karten per Maus/Finger, tippe Karte &amp; Ziel an, mache einen Doppelklick oder Rechtsklick – oder aktiviere oben <strong>Ein-Klick</strong>.</span></li>
+        <li><strong>Fülle 8 Farb-Fundamente</strong><span>Jedes Ass gehört auf sein passendes Symbol-Feld (♠ ♥ ♦ ♣) und wächst bis zum König. Mit <strong>Sichere Züge</strong> räumst du schnell auf.</span></li>
       </ol>
-      <p class="guide-note"><strong>Kürzel:</strong> <kbd>D</kbd> Ziehen · <kbd>E</kbd> Ein-Klick · <kbd>U</kbd> Rückgängig · <kbd>H</kbd> Hinweis · <kbd>A</kbd> Sichere Züge · <kbd>R</kbd> Neu starten · <kbd>N</kbd> Neue Partie · <kbd>Esc</kbd> Auswahl aufheben.</p>
+      <p class="guide-note"><strong>Kürzel:</strong> <kbd>D</kbd> Ziehen · <kbd>E</kbd> Ein-Klick · <kbd>F</kbd> 4 Farben · <kbd>U</kbd> Rückgängig · <kbd>H</kbd> Hinweis · <kbd>A</kbd> Sichere Züge · <kbd>R</kbd> Neu starten · <kbd>N</kbd> Neue Partie · <kbd>Esc</kbd> Auswahl aufheben.</p>
     </section>
 
     <details class="rules">
       <summary>Vollständige Regeln &amp; Tipps zum Doppel-Solitär</summary>
       <div class="rules-grid">
-        <div><h3>Zwei Decks (104 Karten)</h3><p>Gespielt wird mit zwei vollständigen 52er-Blättern. Im Tableau liegen neun Spalten mit 1 bis 9 Karten (45 Karten), die übrigen 59 Karten bilden den Talon.</p></div>
+        <div><h3>Zwei Decks (104 Karten)</h3><p>Gespielt wird mit zwei vollständigen 52er-Blättern im übersichtlichen Großbild-Design. Im Tableau liegen neun Spalten mit 1 bis 9 Karten (45 Karten), die übrigen 59 Karten bilden den Talon.</p></div>
         <div><h3>Tableau &amp; Könige</h3><p>Offene Karten und korrekt geordnete Folgen werden absteigend und in wechselnder Farbe angelegt. Leere Spalten nehmen nur einen König oder eine mit König beginnende Folge auf.</p></div>
-        <div><h3>Acht Fundamente</h3><p>Alle acht Asse starten jeweils einen eigenen Zielstapel, der farbrein von Ass bis König wächst. Bei Bedarf darf die oberste Fundamentkarte auch wieder zurück ins Tableau.</p></div>
-        <div><h3>Komfort-Bedienung</h3><p>Oben rechts lässt sich jederzeit auf ein vierfarbiges Kartendeck (♦ blau, ♣ grün) oder Kontrast-Ansicht umschalten. Im Ein-Klick-Modus reicht ein Tipp, um Karten automatisch zu bewegen.</p></div>
+        <div><h3>Acht Farb-Fundamente</h3><p>Alle acht Zielstapel haben eine feste Farbe (♠ ♥ ♦ ♣ · ♠ ♥ ♦ ♣). Jedes Ass wandert auf das passende freie Symbol-Feld und wächst farbrein bis zum König.</p></div>
+        <div><h3>Komfort &amp; Spielzeit-Pause</h3><p>Mit <strong>🎨 4 Farben</strong> erhalten Karo (blau) und Kreuz (grün) eigene Farben. Die Spieluhr pausiert automatisch bei Tab-/Fensterwechsel oder beim Verlassen über <strong>← Spieleübersicht</strong>.</p></div>
       </div>
     </details>
 

@@ -16,7 +16,14 @@
   const RANK_NAMES = Object.freeze(['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K']);
   const TABLEAU_COLS = 9;
   const FOUNDATION_PILES = 8;
+  const FOUNDATION_SUITS = Object.freeze(['S', 'H', 'D', 'C', 'S', 'H', 'D', 'C']);
   const TOTAL_CARDS = 104;
+
+  function foundationSuit(pileIndex) {
+    return Number.isInteger(pileIndex) && pileIndex >= 0 && pileIndex < FOUNDATION_PILES
+      ? FOUNDATION_SUITS[pileIndex]
+      : null;
+  }
 
   function hashSeed(value) {
     const text = String(value == null ? '' : value);
@@ -139,11 +146,12 @@
   }
 
   function canCardGoToFoundationPile(state, card, pileIndex) {
-    if (!state || !card || !Number.isInteger(pileIndex) || pileIndex < 0 || pileIndex >= FOUNDATION_PILES) return false;
+    const expected = foundationSuit(pileIndex);
+    if (!state || !card || !expected || card.suit !== expected) return false;
     const pile = state.foundations[pileIndex];
     if (!pile) return false;
     if (pile.length === 0) return card.rank === 1;
-    return pile[0].suit === card.suit && card.rank === pile.length + 1;
+    return pile[0].suit === expected && card.rank === pile.length + 1;
   }
 
   function canMoveToFoundation(state, source, pileIndex) {
@@ -155,14 +163,8 @@
 
   function findFoundationPile(state, card) {
     if (!state || !card) return -1;
-    if (card.rank > 1) {
-      for (let pile = 0; pile < FOUNDATION_PILES; pile += 1) {
-        if (canCardGoToFoundationPile(state, card, pile)) return pile;
-      }
-      return -1;
-    }
     for (let pile = 0; pile < FOUNDATION_PILES; pile += 1) {
-      if (state.foundations[pile].length === 0) return pile;
+      if (canCardGoToFoundationPile(state, card, pile)) return pile;
     }
     return -1;
   }
@@ -535,7 +537,7 @@
       cards.push(...pile);
       if (pile.length) {
         const suit = pile[0] && pile[0].suit;
-        if (!SUITS.includes(suit)) return false;
+        if (!SUITS.includes(suit) || suit !== FOUNDATION_SUITS[p]) return false;
         foundationSuitCounts[suit] += 1;
         if (foundationSuitCounts[suit] > 2) return false;
         for (let i = 0; i < pile.length; i += 1) {
@@ -570,14 +572,49 @@
     return foundationCount(value) === TOTAL_CARDS ? value.status === 'won' : value.status === 'playing';
   }
 
+  function normalizeLegacyFoundations(state) {
+    if (!state || !Array.isArray(state.foundations) || state.foundations.length !== FOUNDATION_PILES) return state;
+    const bySuit = { S: [], H: [], D: [], C: [] };
+    for (let p = 0; p < FOUNDATION_PILES; p += 1) {
+      const pile = state.foundations[p];
+      if (!Array.isArray(pile) || pile.length === 0) continue;
+      const suit = pile[0] && pile[0].suit;
+      if (!bySuit[suit]) return state;
+      bySuit[suit].push({ pile, wasIndex: p });
+    }
+    const next = Array.from({ length: FOUNDATION_PILES }, () => []);
+    for (const suit of SUITS) {
+      const entries = bySuit[suit];
+      if (entries.length > 2) return state;
+      const base = SUITS.indexOf(suit);
+      const slots = [base, base + 4];
+      const used = new Set();
+      for (const entry of entries) {
+        if (slots.includes(entry.wasIndex) && !next[entry.wasIndex].length) {
+          next[entry.wasIndex] = entry.pile;
+          used.add(entry);
+        }
+      }
+      for (const entry of entries) {
+        if (used.has(entry)) continue;
+        const target = slots.find(slot => next[slot].length === 0);
+        if (target == null) return state;
+        next[target] = entry.pile;
+      }
+    }
+    state.foundations = next;
+    return state;
+  }
+
   function cardName(card) {
     return card ? `${RANK_NAMES[card.rank]} ${SUIT_NAMES[card.suit]}` : '';
   }
 
   return Object.freeze({
     SUITS, RED, SYMBOLS, SUIT_NAMES, RANK_NAMES,
-    TABLEAU_COLS, FOUNDATION_PILES, TOTAL_CARDS,
+    TABLEAU_COLS, FOUNDATION_PILES, FOUNDATION_SUITS, TOTAL_CARDS,
     hashSeed, createPrng, clone, makeDeck, createState, normalizeDrawCount,
+    foundationSuit, normalizeLegacyFoundations,
     cardColor, cardName, cardSource, sourceCards, isValidSequence,
     canMoveToTableau, canCardGoToFoundationPile, canMoveToFoundation,
     findFoundationPile, findFoundationPileForSource, suitFoundationLengths,

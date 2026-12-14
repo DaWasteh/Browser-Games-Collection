@@ -13,7 +13,7 @@ ohne Server, Frameworks oder Build-Prozess. Einfach öffnen und spielen.
 |---|---|---|
 | ✏️ **Pandakreuzwort** | [`pandakreuzwort/`](pandakreuzwort/) | Verbindet Deutsch und Bairisch in einem Kreuzworträtsel – über 5.100 Begriffe, Tagesrätsel, Lösungswort und vier Stufen |
 | ♠️ **Panndike Solitär** | [`panndike/`](panndike/) | Klondike-Solitär mit Zieh-1/3, Tagesdeal, Hinweisen, sicheren Fundamentzügen und Bestwerten |
-| ♦️ **Doppel-Solitär** | [`doppel-solitaer/`](doppel-solitaer/) | Doppel-Klondike mit zwei Decks (104 Karten), neun Spalten, acht Fundamenten, Ein-Klick-Zug, Hinweisen und Tagesdeal |
+| ♦️ **Doppel-Solitär** | [`doppel-solitaer/`](doppel-solitaer/) | Doppel-Klondike (104 Karten) im großen, klaren Kartenbild mit 9 Spalten, 8 festen Farb-Fundamenten, Ein-Klick-/Rechtsklick-Zug & Auto-Pause |
 | 🃏 **Pandataire** | [`pandataire/`](pandataire/) | Drei Solitär-Varianten in einem Spiel: TriPeaks, Golf und Pyramid mit lösbaren Deals |
 | 🕷️ **Panda Spider** | [`panda-spider/`](panda-spider/) | Spider-Solitär mit einer, zwei oder vier Farben und acht Zielsequenzen |
 | ♥️ **PandaCell** | [`pandacell/`](pandacell/) | FreeCell mit vier freien Ablagefeldern, Deal-Nummern und Mehrfachzügen |
@@ -82,6 +82,22 @@ Gloamdeep bringt zusätzlich eigene Browser-Tests mit: `node gloamdeep/tests/smo
 (21 Schritte mit echten Tastatur-/Mausereignissen durch Dorf, Händler, Truhe, Kampf, zehn
 Etagen und Wächter) und `node gloamdeep/tests/soak.mjs` (Bot kämpft beschleunigt durch
 20 Etagen inklusive aller vier Wächter).
+
+## ✨ Neu in v3.0
+
+### ♦️ Doppel-Solitär: Großbild-Optik (Ü50/60+-freundlich), feste Farb-Fundamente & Auto-Pause
+
+- **Großes, klares Kartenbild & gestochen scharfe SVG-Symbole:**
+  - Maßgeschneiderte, kontrastreiche Vektor-Symbole in `shared/card-deck.js` für alle Kartenspiele: spitze **Pik (`♠`)**, weit abgesetztes dreiblättriges **Kreuz (`♣`)**, rundes **Herz (`♥`)** und scharfkantiges **Karo (`♦`)** sowie heraldische Bildkarten-Wappen mit zusätzlichem Farbsymbol in der Mitte.
+  - **Ü50/60+-Großbild-Modus** in *Doppel-Solitär*: extragroße Kopfzeile über die gesamte Kartenbreite und EIN großes, sofort erkennbares Zentralsymbol je Zahlenkarte statt vieler kleiner Pip-Symbole.
+  - Schneller **`🎨 4 Farben`-Schalter** (`F`) direkt in der Aktionsleiste (♦ blau, ♣ grün), synchron mit dem Toolbar-Schalter.
+- **Größere Karten, straffere Abstände & feste Farb-Fundamente:**
+  - Karten füllen auf Desktop, Laptop, Tablet und Smartphone den verfügbaren Platz großzügig ohne breite Lücken zwischen den neun Spalten und acht Fundamenten.
+  - Alle acht Fundamente sind jetzt **fest farbcodiert** (`♠ ♥ ♦ ♣ · ♠ ♥ ♦ ♣`) mit gut sichtbarem `A`-Hinweis und kontrastreichem Symbol-Medaillon; bestehende Spielstände werden beim Laden verlustfrei migriert.
+- **Butterweiches Game-Handling:**
+  - **Magnetisches Drag & Drop** mit Überlappungserkennung und Fangzone im gesamten Fundamentbereich (inkl. sauberer Zieh-3-Ablage-Vorschau), entspanntes **600-ms-Doppeltippen**, **Rechtsklick-Direktzug** auf Karten sowie **☝️ Ein-Klick-Zug** (`E`).
+- **Automatische Spielzeit-Pause:**
+  - Die Spieluhr pausiert automatisch (`⏸`), sobald der Tab gewechselt, das Browserfenster verlassen/minimiert/geschlossen, der Rechner in den Ruhezustand versetzt oder **`← Spieleübersicht`** angeklickt wird – und läuft erst exakt an der gespeicherten Stelle weiter, wenn man wieder ins aktive Spiel zurückkehrt.
 
 ## ✨ Neu in v2.9
 
