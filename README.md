@@ -83,6 +83,21 @@ Gloamdeep bringt zusätzlich eigene Browser-Tests mit: `node gloamdeep/tests/smo
 Etagen und Wächter) und `node gloamdeep/tests/soak.mjs` (Bot kämpft beschleunigt durch
 20 Etagen inklusive aller vier Wächter).
 
+## ✨ Neu in v3.1
+
+### 💎 Des Pandas Juwelen: Verfeinerte Edelstein-Palette, eigene Facettenschliffe & dunkles Spielbrett
+
+- **Klar trennbare, edle Juwelenfarben statt greller Neontöne:**
+  - Alle sechs Edelsteine (*Jade*, *Bernstein*, *Rubin*, *Saphir*, *Amethyst*, *Perle*) wurden im wahrnehmungsbasierten OKLCH-/OKLab-Farbraum neu abgestimmt (`styles.css`, synchronisiert mit `GEM_HEX` in `game.js` für Splitter, Strahlen, Explosionen und Konfetti): **Amethyst** rückt ins wärmere Orchidee-Violett weg vom Blau des **Saphirs**, **Jade** ins reine Smaragdgrün, **Rubin** ins klare Karmesinrot, **Bernstein** ins warme Gold und **Perle** in ein neutrales Elfenbein-Perlmutt ohne Blaustich.
+  - Eigene, abgestimmte Farbvariablen je Darstellung (*Panda hell*, *Nacht* und *Kontrast*) sorgen dafür, dass alle Paare einen hohen Farbabstand (`OKLab ΔE ≥ 18`) behalten, ohne grell oder beißend zu wirken.
+- **Ruhiges Obsidian-Spielbrett & gestochen scharfe Details im Nacht-Modus:**
+  - Das dunkle Spielfeld verzichtet auf das blaustichige Grünblau und den milchigen Lichtschleier zugunsten einer ruhigen Obsidian-Schiefer-Fassung (`#121a23` / Zellmulden `#17202b`), wodurch alle sechs Juwelen und der Kristallfrost (`❄` / `❄❄`) mühelos lesbar bleiben.
+  - **Perle** und **Bernstein** tragen dunkle, kontrastreiche Symbole und Spezial-Markierungen (Linienpfeile und Bombenring), und die goldene Reichweiten-Vorschau lässt die Juwelenfarbe darunter unverfälscht.
+- **Sechs individuelle Facettenschliffe:**
+  - Statt eines einheitlichen Polygons besitzt jeder Edelstein jetzt einen eigenen Schliff (Smaragd-Schild für *Jade*, Kissen-Achteck für *Bernstein*, runder Brillant-Zwölfeckschliff für *Rubin*, Rauten-Brillant für *Saphir*, Sechseck-Kristall für *Amethyst*, Fünfeck-Schliff für *Perle* und Stern-Achteck für das *Panda-Prisma*).
+- **Tests & Wartung:**
+  - `des-pandas-juwelen/smoke-test.cjs` und `browser-smoke-test.mjs` prüfen jetzt die sechs Schliffe, den Farb-Sync mit `GEM_HEX`, Kontrastverhältnisse (`≥ 3,5:1`) und OKLab-Abstände; außerdem wurde die überflüssige UTF-8-BOM-Markierung in `sandgame/sand_game.html` bereinigt.
+
 ## ✨ Neu in v3.0
 
 ### ♦️ Doppel-Solitär: Großbild-Optik (Ü50/60+-freundlich), feste Farb-Fundamente & Auto-Pause

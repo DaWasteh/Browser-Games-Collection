@@ -474,6 +474,84 @@ assert.match(game, /state\.status = 'celebrating'/);
 assert.match(game, /Logic\.createEmptyBoard\(Logic\.CONFIG\.rows, Logic\.CONFIG\.cols\)/);
 assert.match(game, /window\.PandaJewels = Object\.freeze/);
 assert.doesNotMatch(game, /\.innerHTML\s*=/);
+
+// v3.1: Farbunterscheidbarkeit, Schliffe und Synchronisation zwischen CSS-Nachtpalette und GEM_HEX.
+{
+  const gemNames = ['jade', 'amber', 'ruby', 'sapphire', 'amethyst', 'pearl'];
+  const rootBlock = (css.match(/:root\s*\{([\s\S]*?)\}/) || [])[1] || '';
+  const nightBlock = (css.match(/html\[data-game-style="night"\]\s*\{([\s\S]*?)\}/) || [])[1] || '';
+  const contrastBlock = (css.match(/html\[data-game-style="contrast"\]\s*\{([\s\S]*?)\}/) || [])[1] || '';
+  assert.ok(rootBlock && nightBlock && contrastBlock, 'CSS theme token blocks exist for :root, night and contrast');
+
+  const nightMid = {};
+  for (const name of gemNames) {
+    const tokenRe = new RegExp(`--gem-${name}-mid:\\s*(#[0-9a-fA-F]{6})\\s*;`);
+    assert.match(rootBlock, tokenRe, `:root defines --gem-${name}-mid`);
+    const nightMatch = nightBlock.match(tokenRe);
+    assert.ok(nightMatch, `night defines --gem-${name}-mid`);
+    assert.match(contrastBlock, tokenRe, `contrast defines --gem-${name}-mid`);
+    nightMid[name] = nightMatch[1].toLowerCase();
+  }
+
+  const hexList = (game.match(/const GEM_HEX = Object\.freeze\(\{([\s\S]*?)\}\);/) || [])[1] || '';
+  for (const name of gemNames) {
+    const gemHexMatch = hexList.match(new RegExp(`${name}:\\s*'(#[0-9a-fA-F]{6})'`));
+    assert.ok(gemHexMatch, `GEM_HEX defines ${name}`);
+    assert.equal(gemHexMatch[1].toLowerCase(), nightMid[name], `GEM_HEX.${name} matches night --gem-${name}-mid`);
+  }
+
+  const cuts = new Set();
+  for (const name of gemNames) {
+    const rule = css.match(new RegExp(`\\.gem-${name}\\s*\\{([\\s\\S]*?)\\}`));
+    assert.ok(rule, `.gem-${name} rule exists`);
+    const clip = rule[1].match(/clip-path:\s*([^;]+);/);
+    assert.ok(clip, `.gem-${name} defines its own clip-path cut`);
+    cuts.add(clip[1].trim());
+  }
+  assert.equal(cuts.size, 6, 'all 6 gem types have distinct clip-path gemstone cuts');
+
+  function hexToLinearRgb(hex) {
+    return [1, 3, 5].map(i => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+  }
+  function relativeLuminance(hex) {
+    const [r, g, b] = hexToLinearRgb(hex);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  function contrastRatio(hexA, hexB) {
+    const l1 = relativeLuminance(hexA);
+    const l2 = relativeLuminance(hexB);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function rgbToOklab(hex) {
+    const [r, g, b] = hexToLinearRgb(hex);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return {
+      L: 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+      a: 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+      b: 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+    };
+  }
+  for (const name of gemNames) {
+    const cr = contrastRatio(nightMid[name], '#17202b');
+    assert.ok(cr >= 3.5, `night ${name} (${nightMid[name]}) contrast on dark cell #17202b is ${cr.toFixed(2)} >= 3.5`);
+  }
+  let minPairDelta = Infinity;
+  for (let i = 0; i < gemNames.length; i++) {
+    for (let j = i + 1; j < gemNames.length; j++) {
+      const o1 = rgbToOklab(nightMid[gemNames[i]]);
+      const o2 = rgbToOklab(nightMid[gemNames[j]]);
+      const delta = Math.hypot(o1.L - o2.L, o1.a - o2.a, o1.b - o2.b) * 100;
+      if (delta < minPairDelta) minPairDelta = delta;
+    }
+  }
+  assert.ok(minPairDelta >= 18, `minimum OKLab distance across all 6 night gems is ${minPairDelta.toFixed(1)} >= 18`);
+}
+
 for (const file of ['jewels-logic.js', 'game.js', 'styles.css', 'README.md']) {
   assert.ok(fs.existsSync(path.join(__dirname, file)), `${file} exists`);
 }

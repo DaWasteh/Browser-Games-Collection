@@ -1,6 +1,6 @@
 # 🐼 Des Pandas Juwelen
 
-Ein eigenständiges, responsives Match-3-Abenteuer ohne externe Abhängigkeiten. Benachbarte Kristalle werden vertauscht, um waagerechte oder senkrechte Reihen aus mindestens drei gleichen Farben zu bilden – eingebettet in eine 20-Level-Gartenreise mit endlosen Meister-Leveln, Kristallfrost, Sternen-Truhen und Siegesserien.
+Ein eigenständiges, responsives Match-3-Abenteuer ohne externe Abhängigkeiten. Benachbarte Kristalle werden vertauscht, um waagerechte oder senkrechte Reihen aus mindestens drei gleichen Farben zu bilden – eingebettet in eine 20-Level-Gartenreise mit endlosen Meister-Leveln, Kristallfrost, Sternen-Truhen und Siegesserien, mit fein abgestimmten Edelsteinfarben und individuellen Facettenschliffen für hellen und dunklen Hintergrund.
 
 ## 🗺️ Level-Reise & Spielziele
 
@@ -46,7 +46,7 @@ Gelegentlich fällt ein Juwel mit goldenem Abzeichen ins Feld. Wird es abgeräum
 
 - `jewels-logic.js` – reine CommonJS-/Browser-Engine für Matches, Spezialsteine, Kaskaden, Schwerkraft, 20+ Level, Kristallfrost, Sterne, Truhen, Ränge und Serien-Boni.
 - `game.js` – barrierearme DOM-Steuerung, Level-Karte, Wischgesten, Web-Audio-Sound und animierte Zugauflösung.
-- `styles.css` – responsive Kristalloptik für Panda-, Nacht- und Kontrastansicht.
-- `smoke-test.cjs` – deterministische Logik-, Level-, Frost-, Spezialstein-, Booster- und Strukturtests.
+- `styles.css` – responsive Kristalloptik mit themenabhängiger Edelstein-Palette, sechs eigenen Facettenschliffen und ruhigem Nacht-Brett für Panda-, Nacht- und Kontrastansicht.
+- `smoke-test.cjs` – deterministische Logik-, Level-, Frost-, Spezialstein-, Booster-, Kontrast- und Strukturtests.
 
 Alle Fortschritte (Level, Sterne, Truhen, Trophäen, Bestwert, Ton, Schatzbeutel) bleiben lokal in `localStorage` unter `des-pandas-juwelen-settings-v1` (rückwärtskompatibel mit früheren Versionen).

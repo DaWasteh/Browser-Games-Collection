@@ -12,6 +12,27 @@
   --danger: #bc3d55;
   --gold: #e8a91c;
   --shadow: 0 18px 55px rgba(62, 40, 87, .16);
+  --gem-jade-hi: #74d68e;
+  --gem-jade-mid: #249a52;
+  --gem-jade-lo: #126332;
+  --gem-amber-hi: #ffd86b;
+  --gem-amber-mid: #df9918;
+  --gem-amber-lo: #9e6108;
+  --gem-ruby-hi: #ff7d78;
+  --gem-ruby-mid: #d4353c;
+  --gem-ruby-lo: #8c1820;
+  --gem-sapphire-hi: #7ccbff;
+  --gem-sapphire-mid: #2286d8;
+  --gem-sapphire-lo: #135199;
+  --gem-amethyst-hi: #dfa0eb;
+  --gem-amethyst-mid: #b054c9;
+  --gem-amethyst-lo: #742a8f;
+  --gem-pearl-hi: #ffffff;
+  --gem-pearl-mid: #d5d6d9;
+  --gem-pearl-lo: #8c9099;
+  --gem-pearl-iris: rgba(226, 218, 234, .36);
+  --gem-shadow: drop-shadow(0 3px 3px rgba(25, 22, 38, .28));
+  --gem-pearl-shadow: drop-shadow(0 2px 3px rgba(32, 38, 52, .42)) drop-shadow(0 0 1px rgba(64, 72, 88, .48));
 }
 * { box-sizing: border-box; }
 html { min-width: 280px; }
@@ -130,12 +151,12 @@ button { font: inherit; }
   font-weight: 900;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .4);
 }
-.mission-swatch.swatch-jade { background: #149668; }
-.mission-swatch.swatch-amber { background: #d4890d; }
-.mission-swatch.swatch-ruby { background: #cf3054; }
-.mission-swatch.swatch-sapphire { background: #2679c7; }
-.mission-swatch.swatch-amethyst { background: #744ac2; }
-.mission-swatch.swatch-pearl { background: #6b8094; }
+.mission-swatch.swatch-jade { background: var(--gem-jade-mid); }
+.mission-swatch.swatch-amber { background: var(--gem-amber-mid); color: #4a2800; text-shadow: none; }
+.mission-swatch.swatch-ruby { background: var(--gem-ruby-mid); }
+.mission-swatch.swatch-sapphire { background: var(--gem-sapphire-mid); }
+.mission-swatch.swatch-amethyst { background: var(--gem-amethyst-mid); }
+.mission-swatch.swatch-pearl { background: var(--gem-pearl-mid); color: #363d47; text-shadow: none; border: 1px solid rgba(54, 61, 71, .35); }
 .mission-swatch.swatch-frost { background: linear-gradient(135deg, #62c7f7, #2c7fc4); }
 .mission-swatch.swatch-specials { background: linear-gradient(135deg, #e05a82, #854bd4); }
 .mission-swatch.swatch-score { background: var(--accent); }
@@ -293,7 +314,7 @@ button { font: inherit; }
   z-index: 3;
   inset: -1px;
   border-radius: inherit;
-  background: color-mix(in srgb, #ffd166 30%, transparent);
+  background: color-mix(in srgb, #ffd166 15%, transparent);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, #f0a400 80%, #fff);
   pointer-events: none;
   animation: range-glow .9s ease-in-out infinite alternate;
@@ -313,7 +334,7 @@ button { font: inherit; }
 .cell.aura-row::before { inset: 30% -12%; border-radius: 99px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gem-color) 55%, #fff) 22%, #fff 50%, color-mix(in srgb, var(--gem-color) 55%, #fff) 78%, transparent); filter: blur(2px); animation-name: aura-row; }
 .cell.aura-column::before { inset: -12% 30%; border-radius: 99px; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--gem-color) 55%, #fff) 22%, #fff 50%, color-mix(in srgb, var(--gem-color) 55%, #fff) 78%, transparent); filter: blur(2px); animation-name: aura-column; }
 .cell.aura-bomb::before { inset: -4%; background: radial-gradient(closest-side, rgba(255, 214, 120, .85), rgba(255, 92, 60, .45) 55%, transparent); animation-duration: 1s; }
-.cell.aura-prism::before { inset: -6%; background: conic-gradient(from 0deg, #ff6d85aa, #f1bd38aa, #45ce91aa, #47aaf0aa, #996ee9aa, #ff6d85aa); filter: blur(4px); animation: aura-spin 3s linear infinite; }
+.cell.aura-prism::before { inset: -6%; background: conic-gradient(from 0deg, #de3f45aa, #e8a924aa, #2ea85daa, #2b96e6aa, #c266d9aa, #de3f45aa); filter: blur(4px); animation: aura-spin 3s linear infinite; }
 .cell.has-treasure::before {
   content: "";
   position: absolute;
@@ -402,47 +423,90 @@ button { font: inherit; }
   width: 88%;
   aspect-ratio: 1;
   clip-path: polygon(50% 0, 88% 19%, 100% 58%, 72% 100%, 28% 100%, 0 58%, 12% 19%);
-  filter: drop-shadow(0 4px 3px rgba(25, 18, 35, .3));
+  filter: var(--gem-shadow);
   transform: translateZ(0);
   transform-origin: 50% 60%;
 }
 .gem::before {
   content: "";
   position: absolute;
-  inset: 8%;
+  inset: 9%;
   clip-path: inherit;
-  background: linear-gradient(125deg, rgba(255,255,255,.82), rgba(255,255,255,.18) 24%, transparent 39%, rgba(0,0,0,.24) 78%);
+  background: linear-gradient(135deg, rgba(255,255,255,.64) 0%, rgba(255,255,255,.20) 24%, transparent 48%, rgba(255,255,255,.04) 68%, rgba(0,0,0,.15) 100%);
   background-size: 220% 220%;
-  opacity: .76;
+  opacity: .78;
   animation: gem-shine 3.4s ease-in-out var(--idle-delay, 0ms) infinite;
 }
 .gem::after {
   content: "";
   position: absolute;
-  inset: 12% 22% 54% 22%;
+  inset: 11% 25% 63% 25%;
   border-radius: 50%;
-  background: rgba(255,255,255,.38);
-  filter: blur(1px);
-  transform: rotate(-18deg);
+  background: rgba(255,255,255,.46);
+  filter: blur(.8px);
+  transform: rotate(-16deg);
 }
-.gem-symbol { position: relative; z-index: 2; color: rgba(255,255,255,.88); font-size: clamp(.68rem, 2.2vw, 1.18rem); font-weight: 950; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
-.gem-jade { background: linear-gradient(145deg, #64e0ae, #119064 68%, #076447); }
-.gem-amber { background: linear-gradient(145deg, #ffd66b, #e59a16 68%, #9f5d06); }
-.gem-ruby { background: linear-gradient(145deg, #ff7891, #d9385b 68%, #8e1834); }
-.gem-sapphire { background: linear-gradient(145deg, #72c8ff, #287fd0 68%, #17498e); }
-.gem-amethyst { background: linear-gradient(145deg, #c395ff, #7850c6 68%, #48257f); }
-.gem-pearl { background: linear-gradient(145deg, #ffffff, #a7bfd1 68%, #64788c); }
-.gem-prism { background: conic-gradient(from 30deg, #ff6d85, #f1bd38, #45ce91, #47aaf0, #996ee9, #ff6d85); animation: prism-glow 2.2s linear infinite; }
+.gem-symbol { position: relative; z-index: 2; color: rgba(255,255,255,.94); font-size: clamp(.68rem, 2.2vw, 1.18rem); font-weight: 950; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+.gem-jade {
+  clip-path: polygon(50% 2%, 91% 24%, 97% 69%, 77% 97%, 23% 97%, 3% 69%, 9% 24%);
+  background:
+    radial-gradient(circle at 30% 28%, rgba(255,255,255,.26), transparent 52%),
+    linear-gradient(148deg, var(--gem-jade-hi), var(--gem-jade-mid) 56%, var(--gem-jade-lo));
+}
+.gem-amber {
+  clip-path: polygon(23% 3%, 77% 3%, 97% 23%, 97% 77%, 77% 97%, 23% 97%, 3% 77%, 3% 23%);
+  background:
+    radial-gradient(circle at 30% 28%, rgba(255,255,255,.28), transparent 52%),
+    linear-gradient(148deg, var(--gem-amber-hi), var(--gem-amber-mid) 56%, var(--gem-amber-lo));
+}
+.gem-ruby {
+  clip-path: polygon(50% 1%, 74% 8%, 92% 26%, 99% 50%, 92% 74%, 74% 92%, 50% 99%, 26% 92%, 8% 74%, 1% 50%, 8% 26%, 26% 8%);
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255,255,255,.26), transparent 52%),
+    linear-gradient(148deg, var(--gem-ruby-hi), var(--gem-ruby-mid) 56%, var(--gem-ruby-lo));
+}
+.gem-sapphire {
+  clip-path: polygon(50% 1%, 82% 18%, 99% 50%, 82% 82%, 50% 99%, 18% 82%, 1% 50%, 18% 18%);
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255,255,255,.28), transparent 52%),
+    linear-gradient(148deg, var(--gem-sapphire-hi), var(--gem-sapphire-mid) 56%, var(--gem-sapphire-lo));
+}
+.gem-amethyst {
+  clip-path: polygon(50% 1%, 94% 25%, 94% 75%, 50% 99%, 6% 75%, 6% 25%);
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255,255,255,.26), transparent 52%),
+    linear-gradient(148deg, var(--gem-amethyst-hi), var(--gem-amethyst-mid) 56%, var(--gem-amethyst-lo));
+}
+.gem-pearl {
+  clip-path: polygon(50% 2%, 97% 36%, 79% 96%, 21% 96%, 3% 36%);
+  filter: var(--gem-pearl-shadow);
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255,255,255,.72), var(--gem-pearl-iris) 52%, transparent 78%),
+    linear-gradient(148deg, var(--gem-pearl-hi), var(--gem-pearl-mid) 58%, var(--gem-pearl-lo));
+}
+.gem-pearl .gem-symbol { color: #363d47; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+.gem-amber .gem-symbol { color: #4a2800; text-shadow: 0 1px 0 rgba(255,242,188,.65); }
+.gem-prism {
+  clip-path: polygon(50% 0%, 85% 15%, 100% 50%, 85% 85%, 50% 100%, 15% 85%, 0% 50%, 15% 15%);
+  background: conic-gradient(from 30deg, #de3f45, #e8a924, #2ea85d, #2b96e6, #c266d9, #de3f45);
+  animation: prism-glow 2.2s linear infinite;
+}
 .gem-prism .gem-symbol { color: #fff; font-size: clamp(.86rem, 2.8vw, 1.45rem); text-shadow: 0 0 6px rgba(255,255,255,.9), 0 1px 3px rgba(0,0,0,.45); }
 
 /* Spezialmarkierungen: Pfeilspitzen zeigen die Strahlrichtung, die Bombe pocht mit Zündring */
 .gem-mark { position: absolute; z-index: 1; inset: 0; display: none; pointer-events: none; filter: drop-shadow(0 0 2px rgba(0,0,0,.55)) drop-shadow(0 0 5px rgba(255,255,255,.75)); }
+.gem-pearl .gem-mark { filter: drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 0 4px rgba(44,52,64,.35)); }
+.gem-amber .gem-mark { filter: drop-shadow(0 0 2.5px rgba(74,40,0,.88)) drop-shadow(0 0 5px rgba(255,245,200,.72)); }
 .gem.special-row .gem-mark, .gem.special-column .gem-mark, .gem.special-bomb .gem-mark, .gem-prism .gem-mark { display: block; }
 .gem.special-row .gem-mark::before, .gem.special-row .gem-mark::after,
 .gem.special-column .gem-mark::before, .gem.special-column .gem-mark::after {
   content: "";
   position: absolute;
   background: #fff;
+}
+.gem-pearl.special-row .gem-mark::before, .gem-pearl.special-row .gem-mark::after,
+.gem-pearl.special-column .gem-mark::before, .gem-pearl.special-column .gem-mark::after {
+  background: #2c3440;
 }
 .gem.special-row .gem-mark::before, .gem.special-row .gem-mark::after { top: 29%; width: 31%; height: 46%; }
 .gem.special-row .gem-mark::before { left: 1%; clip-path: polygon(0 50%, 100% 0, 72% 50%, 100% 100%); animation: arrow-left 1.1s ease-in-out infinite; }
@@ -455,6 +519,7 @@ button { font: inherit; }
 .gem.special-row::after, .gem.special-column::after { opacity: .5; }
 .gem.special-bomb { animation: bomb-throb 1s ease-in-out infinite; }
 .gem.special-bomb .gem-mark { inset: 13%; border: 2px dashed rgba(255,255,255,.95); border-radius: 50%; animation: fuse-spin 2.4s linear infinite; }
+.gem-pearl.special-bomb .gem-mark { border-color: #2c3440; }
 .gem.special-bomb .gem-mark::after {
   content: "";
   position: absolute;
@@ -517,8 +582,8 @@ button { font: inherit; }
 }
 .shockwave { aspect-ratio: 1; border: 6px solid rgba(255, 236, 190, .95); border-radius: 50%; box-shadow: 0 0 18px rgba(255, 170, 80, .8), inset 0 0 12px rgba(255, 210, 140, .7); }
 .prism-ray { height: 3px; transform-origin: 0 50%; border-radius: 99px; background: linear-gradient(90deg, #fff, var(--spark-color) 60%, #fff); box-shadow: 0 0 8px var(--spark-color), 0 0 2px #fff; }
-.prism-ray.rainbow { background: linear-gradient(90deg, #fff, #ff6d85, #f1bd38, #45ce91, #47aaf0, #996ee9); }
-.prism-burst, .booster-charge { width: calc(var(--effect-size) * 1.1); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 0deg, #ff6d85, #f1bd38, #45ce91, #47aaf0, #996ee9, #ff6d85); -webkit-mask: radial-gradient(circle, transparent 48%, #000 52% 62%, transparent 66%); mask: radial-gradient(circle, transparent 48%, #000 52% 62%, transparent 66%); }
+.prism-ray.rainbow { background: linear-gradient(90deg, #fff, #de3f45, #e8a924, #2ea85d, #2b96e6, #c266d9); }
+.prism-burst, .booster-charge { width: calc(var(--effect-size) * 1.1); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 0deg, #de3f45, #e8a924, #2ea85d, #2b96e6, #c266d9, #de3f45); -webkit-mask: radial-gradient(circle, transparent 48%, #000 52% 62%, transparent 66%); mask: radial-gradient(circle, transparent 48%, #000 52% 62%, transparent 66%); }
 .booster-charge { background: conic-gradient(from 0deg, var(--spark-color), #fff, var(--spark-color), #fff, var(--spark-color)); }
 .born-ring { width: calc(var(--effect-size) * 1.15); aspect-ratio: 1; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 16px var(--spark-color), inset 0 0 10px var(--spark-color); }
 .hammer-strike { font-size: calc(var(--effect-size) * .95); line-height: 1; transform-origin: 70% 80%; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); }
@@ -874,15 +939,113 @@ button.primary { border-color: var(--accent); background: var(--accent); color: 
 .map-modes button.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
 footer { padding: .5rem 0 1.2rem; color: var(--muted); text-align: center; }
 
-html[data-game-style="night"] .board { background: radial-gradient(circle at 20% 15%, rgba(180,130,255,.14), transparent 42%), #091f2c; }
+html[data-game-style="night"] {
+  --good: #3ecc91;
+  --danger: #f26c7d;
+  --gold: #f0bc42;
+  --gem-jade-hi: #82e09b;
+  --gem-jade-mid: #2ea85d;
+  --gem-jade-lo: #18703c;
+  --gem-amber-hi: #ffe282;
+  --gem-amber-mid: #e8a924;
+  --gem-amber-lo: #aa6d0e;
+  --gem-ruby-hi: #ff8b85;
+  --gem-ruby-mid: #de3f45;
+  --gem-ruby-lo: #9b1f27;
+  --gem-sapphire-hi: #8cd8ff;
+  --gem-sapphire-mid: #2b96e6;
+  --gem-sapphire-lo: #175ca8;
+  --gem-amethyst-hi: #ebaef4;
+  --gem-amethyst-mid: #c266d9;
+  --gem-amethyst-lo: #8536a0;
+  --gem-pearl-hi: #ffffff;
+  --gem-pearl-mid: #e5e4e2;
+  --gem-pearl-lo: #b4b3b0;
+  --gem-pearl-iris: rgba(255, 240, 224, .32);
+  --gem-shadow: drop-shadow(0 4px 4px rgba(0, 0, 0, .58)) drop-shadow(0 0 1px rgba(255, 255, 255, .24));
+  --gem-pearl-shadow: drop-shadow(0 4px 4px rgba(0, 0, 0, .58)) drop-shadow(0 0 1px rgba(255, 255, 255, .36));
+}
+html[data-game-style="night"] .board {
+  border-color: rgba(148, 184, 198, .28);
+  background:
+    radial-gradient(circle at 22% 16%, rgba(168, 198, 224, .06), transparent 46%),
+    linear-gradient(155deg, #121a23, #0e141c);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 10px 24px rgba(0, 0, 0, .38);
+}
+html[data-game-style="night"] .board.level-cleared {
+  background:
+    radial-gradient(circle at 50% 44%, rgba(255, 218, 118, .24), transparent 36%),
+    radial-gradient(circle at 50% 50%, rgba(62, 204, 145, .16), transparent 68%),
+    #101720;
+}
+html[data-game-style="night"] .cell {
+  border-color: rgba(162, 194, 212, .17);
+  background: #17202b;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .32);
+}
+html[data-game-style="night"] .cell:hover:not(:disabled) {
+  border-color: rgba(205, 225, 240, .32);
+  background: #1f2b3a;
+}
+html[data-game-style="night"] .board.locked .cell:hover { background: #17202b; }
+html[data-game-style="night"] .cell.selected {
+  background: #24303e;
+  box-shadow: inset 0 0 0 3px var(--accent), 0 0 16px rgba(255, 209, 102, .38);
+}
+html[data-game-style="night"] .cell.hinted {
+  box-shadow: inset 0 0 0 3px #f0bc42, 0 0 16px rgba(240, 188, 66, .45);
+}
+html[data-game-style="night"] .cell.frost-1 .frost-layer {
+  border-color: rgba(130, 220, 255, .86);
+  background: radial-gradient(circle at 50% 50%, rgba(150, 225, 255, .06) 38%, rgba(118, 208, 252, .28) 100%);
+  box-shadow: inset 0 0 8px rgba(140, 224, 255, .45);
+}
+html[data-game-style="night"] .cell.frost-2 .frost-layer {
+  border-color: #8ce4ff;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, .14) 0 4px, rgba(96, 194, 250, .14) 4px 8px),
+    radial-gradient(circle at 50% 50%, rgba(120, 215, 255, .12) 32%, rgba(56, 152, 228, .36) 100%);
+  box-shadow: inset 0 0 0 2px rgba(235, 248, 255, .58), inset 0 0 12px rgba(72, 182, 250, .55);
+}
+html[data-game-style="night"] .gem::before {
+  background: linear-gradient(135deg, rgba(255,255,255,.68) 0%, rgba(255,255,255,.22) 24%, transparent 50%, rgba(255,255,255,.04) 70%, rgba(0,0,0,.10) 100%);
+  background-size: 220% 220%;
+}
+html[data-game-style="contrast"] {
+  --good: #52e59f;
+  --danger: #ff7585;
+  --gold: #ffea00;
+  --gem-jade-hi: #92eca8;
+  --gem-jade-mid: #34bc68;
+  --gem-jade-lo: #1c8245;
+  --gem-amber-hi: #ffea94;
+  --gem-amber-mid: #f2b72e;
+  --gem-amber-lo: #b57710;
+  --gem-ruby-hi: #ff9892;
+  --gem-ruby-mid: #eb484e;
+  --gem-ruby-lo: #a8242c;
+  --gem-sapphire-hi: #9ce0ff;
+  --gem-sapphire-mid: #35a4f2;
+  --gem-sapphire-lo: #1b68ba;
+  --gem-amethyst-hi: #f2bbfa;
+  --gem-amethyst-mid: #ce72e4;
+  --gem-amethyst-lo: #913fae;
+  --gem-pearl-hi: #ffffff;
+  --gem-pearl-mid: #ecebe8;
+  --gem-pearl-lo: #bdbcb8;
+  --gem-pearl-iris: rgba(255, 244, 232, .28);
+  --gem-shadow: drop-shadow(0 0 2px rgba(255, 255, 255, .92));
+  --gem-pearl-shadow: drop-shadow(0 0 2px rgba(255, 255, 255, .95));
+}
 html[data-game-style="contrast"] .board-card,
 html[data-game-style="contrast"] .control-card { border-width: 2px; box-shadow: none; }
 html[data-game-style="contrast"] .cell { border-color: #fff; background: #000; }
 html[data-game-style="contrast"] .cell.selected { box-shadow: inset 0 0 0 3px #ffea00; }
-html[data-game-style="contrast"] .cell.in-range::after { background: rgba(255, 234, 0, .28); box-shadow: inset 0 0 0 3px #ffea00; }
+html[data-game-style="contrast"] .cell.in-range::after { background: rgba(255, 234, 0, .18); box-shadow: inset 0 0 0 3px #ffea00; }
 html[data-game-style="contrast"] .cell.frost-1 .frost-layer { border: 2px dashed #6be3ff; background: rgba(107, 227, 255, .18); }
 html[data-game-style="contrast"] .cell.frost-2 .frost-layer { border: 3px solid #6be3ff; background: rgba(107, 227, 255, .34); box-shadow: inset 0 0 0 2px #fff; }
-html[data-game-style="contrast"] .gem { filter: drop-shadow(0 0 2px #fff); }
+html[data-game-style="contrast"] .gem { filter: var(--gem-shadow); }
+html[data-game-style="contrast"] .gem-pearl { filter: var(--gem-pearl-shadow); }
 html[data-game-style="contrast"] .chest-pill { background: #ffea00; color: #000; border-color: #ffea00; }
 html[data-game-style="contrast"] .star-marker.earned { background: #ffea00; color: #000; border-color: #fff; }
 html[data-game-style="contrast"] .slot-count { background: #ffea00; color: #000; border-color: #000; }
@@ -891,7 +1054,7 @@ html[data-game-style="contrast"] .mission-chip.done { border-color: #ffea00; bac
 html[data-game-style="contrast"] .trophy-pill.earned { border-color: #ffea00; background: #1c1c1c; color: #ffea00; }
 
 /* ------------------------------------------------------------------ Keyframes */
-@keyframes gem-shine { 0%, 68%, 100% { background-position: 100% 100%; } 78% { background-position: 0 0; } }
+@keyframes gem-shine { 0%, 68%, 100% { background-position: 72% 72%; } 78% { background-position: 8% 8%; } }
 /* Neue Runde: jede Spalte fällt als Stapel von oben ins Feld */
 @keyframes jewel-enter {
   0% { transform: translateY(var(--enter-y, -400px)) scale(.97, 1.04); animation-timing-function: cubic-bezier(.42, 0, .82, .42); }

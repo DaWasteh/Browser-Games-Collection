@@ -13,7 +13,7 @@
   const SYMBOLS = Object.freeze({ jade: '▲', amber: '✦', ruby: '●', sapphire: '◆', amethyst: '✿', pearl: '⬟' });
   const PRISM_SYMBOL = '★';
   const NAMES = Object.freeze({ jade: 'Jade', amber: 'Bernstein', ruby: 'Rubin', sapphire: 'Saphir', amethyst: 'Amethyst', pearl: 'Perle' });
-  const GEM_HEX = Object.freeze({ jade: '#42d69e', amber: '#f5b72d', ruby: '#f05273', sapphire: '#3aa8ef', amethyst: '#966be8', pearl: '#dceaf1', prism: '#fff3a3' });
+  const GEM_HEX = Object.freeze({ jade: '#2ea85d', amber: '#e8a924', ruby: '#de3f45', sapphire: '#2b96e6', amethyst: '#c266d9', pearl: '#e5e4e2', prism: '#ffe896' });
   const SPECIAL_INFO = Object.freeze({
     row: { name: 'Linienjuwel ↔', label: 'waagerechtes Linienjuwel', effect: 'räumt die ganze Zeile', how: 'Vier gleiche in einer Reihe' },
     column: { name: 'Linienjuwel ↕', label: 'senkrechtes Linienjuwel', effect: 'räumt die ganze Spalte', how: 'Vier gleiche in einer Reihe' },

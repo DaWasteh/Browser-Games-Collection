@@ -790,6 +790,50 @@ try {
         `des-pandas-juwelen: terminal win/loss branches failed ${JSON.stringify({ loss: jewels.lossBranch, win: jewels.winBranch })}`);
       assert(Object.values(jewels.levelJourneyReport).every(Boolean), `des-pandas-juwelen: level campaign/frost/map failed ${JSON.stringify(jewels.levelJourneyReport)}`);
       assert(jewels.finalStable && jewels.controlsTallEnough && jewels.smallestCell >= 36 && jewels.gridStructure && jewels.ariaLabels, `des-pandas-juwelen: stable/responsive/a11y contract failed ${JSON.stringify(jewels)}`);
+
+      const paletteProbe = await evaluate(`(async () => {
+        const picker = document.querySelector('.game-style-control select');
+        const initialStyle = picker.value;
+        const types = ['jade', 'amber', 'ruby', 'sapphire', 'amethyst', 'pearl'];
+        const board = document.querySelector('#board');
+        const probeHost = document.createElement('div');
+        probeHost.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;';
+        const probes = types.map(type => {
+          const gem = document.createElement('span');
+          gem.className = 'gem gem-' + type;
+          probeHost.append(gem);
+          return gem;
+        });
+        board.append(probeHost);
+        try {
+          const perStyle = {};
+          for (const style of ['panda', 'night', 'contrast']) {
+            picker.value = style;
+            picker.dispatchEvent(new Event('change', { bubbles: true }));
+            await new Promise(resolve => setTimeout(resolve, 220));
+            const clipPaths = new Set(probes.map(gem => getComputedStyle(gem).clipPath));
+            const backgrounds = new Set(probes.map(gem => getComputedStyle(gem).backgroundImage));
+            const firstCell = document.querySelector('#board .cell');
+            perStyle[style] = {
+              distinctCuts: clipPaths.size,
+              distinctBackgrounds: backgrounds.size,
+              boardBg: getComputedStyle(board).backgroundImage,
+              cellBg: firstCell ? getComputedStyle(firstCell).backgroundColor : ''
+            };
+          }
+          return perStyle;
+        } finally {
+          probeHost.remove();
+          picker.value = initialStyle;
+          picker.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      })()`);
+      for (const style of ['panda', 'night', 'contrast']) {
+        assert(paletteProbe[style].distinctCuts === 6 && paletteProbe[style].distinctBackgrounds === 6,
+          `des-pandas-juwelen: expected 6 distinct gem cuts/backgrounds in ${style} ${JSON.stringify(paletteProbe[style])}`);
+      }
+      assert(paletteProbe.night.cellBg === 'rgb(23, 32, 43)' && paletteProbe.night.boardBg.includes('rgb(18, 26, 35)'),
+        `des-pandas-juwelen: expected calm obsidian night tray/cells ${JSON.stringify(paletteProbe.night)}`);
     }
 
     if (game === 'pandadoku') {
@@ -1799,7 +1843,7 @@ try {
     };
   })()`);
   assert(launcher.count === 21 && launcher.unique === 21 && launcher.allTargetsLoad && launcher.headerCount === '21', `launcher: expected 21 unique loadable games ${JSON.stringify(launcher)}`);
-  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 3.0') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.hasDoppelSolitaer && launcher.actionChip && !launcher.overflow, `launcher: v3.0 integration is incomplete ${JSON.stringify(launcher)}`);
+  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 3.1') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.hasDoppelSolitaer && launcher.actionChip && !launcher.overflow, `launcher: v3.1 integration is incomplete ${JSON.stringify(launcher)}`);
 
   // v1.9: Kategorie-Chips, Suche und Ton-Schalter des Launchers.
   const launcherFilters = await evaluate(`(async () => {
