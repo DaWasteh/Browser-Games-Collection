@@ -292,18 +292,20 @@
     const root = config.root;
     const threshold = config.threshold || 9;
     let drag = null;
+    let dragSeq = 0;
     let frame = 0;
     let suppressUntil = 0;
 
-    function clearHover() {
-      if (drag && drag.hover) { drag.hover.classList.remove('pc-drop-hover'); drag.hover = null; }
+    function clearHover(current) {
+      const target = current || drag;
+      if (target && target.hover) { target.hover.classList.remove('pc-drop-hover'); target.hover = null; }
     }
     function clearLegal(current) {
       (current.legal || []).forEach(el => el.classList.remove('pc-legal'));
       current.legal = [];
     }
     function restoreSources(current) {
-      current.sources.forEach(el => el.classList.remove('pc-drag-source'));
+      (current.sources || []).forEach(el => el.classList.remove('pc-drag-source'));
     }
 
     function probeTarget(current, px, py) {
@@ -366,44 +368,107 @@
       return null;
     }
 
+    function returnGhost(current) {
+      const ghost = current.ghost;
+      if (!ghost) { restoreSources(current); return; }
+      const rect = current.rect;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        ghost.remove();
+        restoreSources(current);
+      };
+      if (reducedMotion() || !rect || !rect.width) { finish(); return; }
+      ghost.classList.add('pc-ghost-return');
+      ghost.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0) rotate(0deg) scale(1)`;
+      ghost.addEventListener('transitionend', finish, { once: true });
+      window.setTimeout(finish, 300);
+    }
+
+    function release(current) {
+      if (frame) { cancelAnimationFrame(frame); frame = 0; }
+      if (current.rootCaptured && root && typeof root.releasePointerCapture === 'function') {
+        try { root.releasePointerCapture(current.pointerId); } catch (_error) { /* optional */ }
+      }
+      current.rootCaptured = false;
+      document.body.classList.remove('pc-dragging');
+      clearHover(current);
+      clearLegal(current);
+    }
+
+    function finishEnd() {
+      if (typeof config.onEnd === 'function') {
+        try { config.onEnd(); } catch (_error) { /* optional */ }
+      }
+    }
+
+    function abortDrag(current) {
+      release(current);
+      if (current.started) {
+        if (current.ghost) returnGhost(current);
+        else restoreSources(current);
+        if (config.cancel) {
+          try { config.cancel(current.payload, false); } catch (_error) { /* optional */ }
+        }
+      }
+      finishEnd();
+    }
+
     function begin() {
-      drag.started = true;
-      if (config.onStart) config.onStart(drag.payload);
-      const cards = config.cards(drag.payload) || [];
-      const sources = config.sourceElements ? config.sourceElements(drag.payload) : [drag.el];
-      drag.sources = sources;
-      const baseEl = (sources && sources[0] && sources[0].isConnected) ? sources[0] : drag.el;
-      const base = baseEl.getBoundingClientRect();
-      drag.rect = base;
-      const ghost = document.createElement('div');
-      ghost.className = 'pc-ghost';
-      ghost.style.width = `${base.width}px`;
-      let height = base.height;
-      cards.forEach((card, index) => {
-        const faceEl = document.createElement('div');
-        faceEl.className = 'card';
-        face(faceEl, card);
-        let offset = 0;
-        if (sources[index] && sources[index].isConnected) offset = sources[index].getBoundingClientRect().top - base.top;
-        else if (index) offset = index * base.height * .32;
-        faceEl.style.top = `${offset}px`;
-        faceEl.style.height = `${base.height}px`;
-        height = Math.max(height, offset + base.height);
-        ghost.append(faceEl);
-      });
-      ghost.style.height = `${height}px`;
-      document.body.append(ghost);
-      document.body.classList.add('pc-dragging');
-      drag.ghost = ghost;
-      drag.grabX = drag.startX - base.left;
-      drag.grabY = drag.startY - base.top;
-      drag.lift = drag.pointerType === 'touch' ? Math.min(28, base.height * .3) : 0;
-      sources.forEach(el => el.classList.add('pc-drag-source'));
-      drag.legal = [];
-      if (config.canDrop) {
-        document.querySelectorAll(config.targetSelector).forEach(el => {
-          if (config.canDrop(drag.payload, el)) { el.classList.add('pc-legal'); drag.legal.push(el); }
+      if (!drag || !drag.el || !drag.el.isConnected) return false;
+      try {
+        drag.started = true;
+        if (config.onStart) config.onStart(drag.payload);
+        const cards = config.cards(drag.payload) || [];
+        if (!cards.length) return false;
+        const sources = config.sourceElements ? config.sourceElements(drag.payload) : [drag.el];
+        drag.sources = sources;
+        const baseEl = (sources && sources[0] && sources[0].isConnected) ? sources[0] : drag.el;
+        const base = baseEl.getBoundingClientRect();
+        if (!base || base.width <= 0 || base.height <= 0) return false;
+        drag.rect = base;
+        const ghost = document.createElement('div');
+        ghost.className = 'pc-ghost';
+        ghost.style.width = `${base.width}px`;
+        let height = base.height;
+        cards.forEach((card, index) => {
+          const faceEl = document.createElement('div');
+          faceEl.className = 'card';
+          face(faceEl, card);
+          let offset = 0;
+          if (sources[index] && sources[index].isConnected) offset = sources[index].getBoundingClientRect().top - base.top;
+          else if (index) offset = index * base.height * .32;
+          faceEl.style.top = `${offset}px`;
+          faceEl.style.height = `${base.height}px`;
+          height = Math.max(height, offset + base.height);
+          ghost.append(faceEl);
         });
+        ghost.style.height = `${height}px`;
+        document.body.append(ghost);
+        document.body.classList.add('pc-dragging');
+        drag.ghost = ghost;
+        drag.grabX = drag.startX - base.left;
+        drag.grabY = drag.startY - base.top;
+        drag.lift = drag.pointerType === 'touch' ? Math.min(28, base.height * .3) : 0;
+        sources.forEach(el => el.classList.add('pc-drag-source'));
+        drag.legal = [];
+        if (config.canDrop) {
+          document.querySelectorAll(config.targetSelector).forEach(el => {
+            if (config.canDrop(drag.payload, el)) { el.classList.add('pc-legal'); drag.legal.push(el); }
+          });
+        }
+        // Pointer-Capture erst beim echten Ziehbeginn und am stabilen Spielfeld-Container
+        // (nicht an der flüchtigen Karten-Schaltfläche, die bei render() ersetzt wird).
+        if (root && typeof root.setPointerCapture === 'function') {
+          try {
+            root.setPointerCapture(drag.pointerId);
+            drag.rootCaptured = true;
+          } catch (_error) { /* optional */ }
+        }
+        return true;
+      } catch (_error) {
+        return false;
       }
     }
 
@@ -418,19 +483,45 @@
       drag.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${drag.tilt.toFixed(2)}deg) scale(1.04)`;
       const target = findTarget(drag, drag.x, drag.y);
       if (target !== drag.hover) {
-        clearHover();
+        clearHover(drag);
         if (target) { target.classList.add('pc-drop-hover'); drag.hover = target; }
       }
     }
 
     function onDown(event) {
-      if (drag || (event.pointerType === 'mouse' && event.button !== 0)) return;
-      const el = event.target.closest(config.cardSelector);
+      if (event.isPrimary === false) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      // Selbstheilung: Kommt ein neuer primärer pointerdown an, während noch ein alter
+      // drag-Zustand hängt (z. B. nach verlorenem pointerup auf Tablets), sauber aufräumen.
+      if (drag) {
+        const stale = drag;
+        drag = null;
+        abortDrag(stale);
+      }
+      const targetEl = event.target instanceof Element ? event.target : event.target?.parentElement;
+      const el = targetEl ? targetEl.closest(config.cardSelector) : null;
       if (!el || !root.contains(el)) return;
       const payload = config.start(el, event);
       if (!payload) return;
-      drag = { pointerId: event.pointerId, pointerType: event.pointerType, el, payload, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, paintX: event.clientX, tilt: 0, started: false, ghost: null, sources: [], legal: [], hover: null };
-      try { el.setPointerCapture(event.pointerId); } catch (_error) { /* optional */ }
+      drag = {
+        token: ++dragSeq,
+        pointerId: event.pointerId,
+        pointerType: event.pointerType,
+        el,
+        payload,
+        startX: event.clientX,
+        startY: event.clientY,
+        x: event.clientX,
+        y: event.clientY,
+        paintX: event.clientX,
+        tilt: 0,
+        started: false,
+        rootCaptured: false,
+        ghost: null,
+        sources: [],
+        legal: [],
+        hover: null
+      };
     }
 
     function onMove(event) {
@@ -438,56 +529,55 @@
       drag.x = event.clientX;
       drag.y = event.clientY;
       if (!drag.started) {
+        if (!drag.el || !drag.el.isConnected) {
+          const orphan = drag;
+          drag = null;
+          abortDrag(orphan);
+          return;
+        }
         if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) < threshold) return;
-        begin();
+        if (!begin()) {
+          const failed = drag;
+          drag = null;
+          abortDrag(failed);
+          return;
+        }
       }
       event.preventDefault();
       if (!frame) frame = requestAnimationFrame(paint);
-    }
-
-    function returnGhost(current) {
-      const ghost = current.ghost;
-      const rect = current.rect;
-      const finish = () => {
-        ghost.remove();
-        restoreSources(current);
-      };
-      if (reducedMotion()) { finish(); return; }
-      ghost.classList.add('pc-ghost-return');
-      ghost.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0) rotate(0deg) scale(1)`;
-      ghost.addEventListener('transitionend', finish, { once: true });
-      window.setTimeout(finish, 300);
-    }
-
-    function release(current, event) {
-      if (frame) { cancelAnimationFrame(frame); frame = 0; }
-      try { current.el.releasePointerCapture(event.pointerId); } catch (_error) { /* optional */ }
-      document.body.classList.remove('pc-dragging');
-      if (current.hover) current.hover.classList.remove('pc-drop-hover');
-      clearLegal(current);
     }
 
     function onUp(event) {
       if (!drag || event.pointerId !== drag.pointerId) return;
       const current = drag;
       drag = null;
-      release(current, event);
-      if (!current.started) return;
+      release(current);
+      if (!current.started) {
+        finishEnd();
+        return;
+      }
       event.preventDefault();
       suppressUntil = performance.now() + 180;
-      const target = findTarget(current, event.clientX, event.clientY);
+      let target = null;
       let ok = false;
-      if (target) {
-        const ghostRects = new Map();
-        current.ghost.querySelectorAll('[data-card-id]').forEach(el => ghostRects.set(el.dataset.cardId, el.getBoundingClientRect()));
-        ok = !!config.drop(current.payload, target, ghostRects);
-      }
-      if (ok) {
-        current.ghost.remove();
-        restoreSources(current);
-      } else {
-        returnGhost(current);
-        if (config.cancel) config.cancel(current.payload, !!target);
+      try {
+        target = findTarget(current, event.clientX, event.clientY);
+        if (target && current.ghost) {
+          const ghostRects = new Map();
+          current.ghost.querySelectorAll('[data-card-id]').forEach(el => ghostRects.set(el.dataset.cardId, el.getBoundingClientRect()));
+          ok = !!config.drop(current.payload, target, ghostRects);
+        }
+      } finally {
+        if (ok) {
+          if (current.ghost) current.ghost.remove();
+          restoreSources(current);
+        } else {
+          returnGhost(current);
+          if (config.cancel) {
+            try { config.cancel(current.payload, !!target); } catch (_error) { /* optional */ }
+          }
+        }
+        finishEnd();
       }
     }
 
@@ -495,24 +585,50 @@
       if (!drag || (event && event.pointerId != null && event.pointerId !== drag.pointerId)) return;
       const current = drag;
       drag = null;
-      release(current, event || {});
-      if (!current.started) return;
-      if (current.ghost) returnGhost(current);
-      if (config.cancel) config.cancel(current.payload, false);
+      abortDrag(current);
+    }
+
+    function onTouchFinish(event) {
+      if (!drag || drag.pointerType !== 'touch') return;
+      if (event.touches && event.touches.length > 0) return;
+      const token = drag.token;
+      window.setTimeout(() => {
+        if (drag && drag.token === token) {
+          const dangling = drag;
+          drag = null;
+          abortDrag(dangling);
+        }
+      }, 80);
     }
 
     root.addEventListener('pointerdown', onDown);
     root.addEventListener('click', event => {
       if (performance.now() < suppressUntil) { event.stopPropagation(); event.preventDefault(); }
     }, true);
-    root.addEventListener('contextmenu', event => { if (drag) event.preventDefault(); });
+    // Langdruck-Kontextmenü während Touch-Haltens unterdrücken, damit kein Desktop-Rechtsklick-Zug
+    // die Karte unter dem Finger entfernt; Maus-Rechtsklick (drag === null) bleibt unberührt.
+    root.addEventListener('contextmenu', event => {
+      if (drag && drag.pointerType !== 'mouse') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+    root.addEventListener('dragstart', event => event.preventDefault());
+    root.addEventListener('lostpointercapture', event => {
+      if (drag && drag.rootCaptured && event.pointerId === drag.pointerId) onCancel(event);
+    });
     window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', onUp, { passive: false });
     window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('touchend', onTouchFinish, { passive: true });
+    window.addEventListener('touchcancel', onTouchFinish, { passive: true });
     window.addEventListener('blur', () => onCancel(null));
+    window.addEventListener('pagehide', () => onCancel(null));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) onCancel(null); });
 
     return {
       isDragging: () => !!(drag && drag.started),
+      isActive: () => !!drag,
       cancel: () => onCancel(null)
     };
   }

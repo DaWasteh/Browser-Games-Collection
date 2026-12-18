@@ -590,14 +590,25 @@
     table.replaceChildren();
     const tableStyle = getComputedStyle(table);
     const gap = Number.parseFloat(tableStyle.columnGap) || 3;
-    const vh = window.innerHeight || 800;
-    const maxCardW = window.innerWidth >= 1920 ? 102 : 84;
-    const heightCappedW = vh <= 820 ? Math.max(38, Math.floor(vh * 0.148 * 0.72)) : maxCardW;
-    const columnWidth = Math.max(26, (table.clientWidth - gap * 7) / 8);
-    const cardWidth = Math.min(maxCardW, heightCappedW, columnWidth);
-    const cardHeight = cardWidth / 0.72;
     const gameTableEl = table.closest('.game-table');
-    if (gameTableEl) gameTableEl.style.setProperty('--card-w', `${Math.round(cardWidth)}px`);
+    const gtStyle = gameTableEl ? getComputedStyle(gameTableEl) : null;
+    const gtPadX = gtStyle
+      ? (parseFloat(gtStyle.paddingLeft) + parseFloat(gtStyle.paddingRight) + parseFloat(gtStyle.borderLeftWidth) + parseFloat(gtStyle.borderRightWidth))
+      : 20;
+    const parentWidth = gameTableEl && gameTableEl.parentElement ? gameTableEl.parentElement.clientWidth : 0;
+    const availWidth = Math.max(240, Math.floor(parentWidth > 0 ? parentWidth - gtPadX : (table.clientWidth || 720)));
+    const vh = stableViewportHeight();
+    const maxCardW = window.innerWidth >= 1920 ? 106 : 96;
+    const heightCappedW = Math.max(38, Math.floor(vh * 0.185 * 0.72));
+    const columnWidth = Math.max(26, (availWidth - gap * 7) / 8);
+    const cardWidth = Math.floor(Math.min(maxCardW, heightCappedW, columnWidth));
+    const cardHeight = cardWidth / 0.72;
+    const boardWidth = Math.min(availWidth, Math.ceil(8 * cardWidth + 7 * gap));
+    if (gameTableEl) {
+      gameTableEl.style.setProperty('--card-w', `${cardWidth}px`);
+      gameTableEl.style.setProperty('--board-w', `${boardWidth}px`);
+      gameTableEl.style.setProperty('--table-pad-x', `${Math.ceil(gtPadX)}px`);
+    }
 
     const topPilesEl = gameTableEl && gameTableEl.querySelector('.top-piles');
     const topPilesH = topPilesEl ? Math.max(cardHeight + 14, topPilesEl.getBoundingClientRect().height) : cardHeight + 22;
@@ -711,14 +722,69 @@
   }, 500);
 
   let resizeTimer = 0;
-  window.addEventListener('resize', () => {
+  let pendingResize = false;
+  let dragController = null;
+  let lastLayout = { vw: 0, vh: 0, fs: '' };
+  let svhProbe = null;
+
+  function stableViewportHeight() {
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 800;
+    const fs = document.documentElement.dataset.gameFullscreen || '';
+    const isTouch = window.GameShell ? window.GameShell.isTouchMode() : !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    let measured = vh;
+    if (fs !== 'true' && typeof CSS !== 'undefined' && CSS.supports && CSS.supports('height', '100svh')) {
+      if (!svhProbe && document.body) {
+        svhProbe = document.createElement('div');
+        svhProbe.setAttribute('aria-hidden', 'true');
+        svhProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none;z-index:-1;';
+        document.body.appendChild(svhProbe);
+      }
+      const probeH = svhProbe ? svhProbe.getBoundingClientRect().height : 0;
+      if (probeH >= 240) measured = Math.round(probeH);
+    }
+    const isAddressBarShift =
+      isTouch &&
+      lastLayout.vw > 0 &&
+      Math.abs(vw - lastLayout.vw) <= 2 &&
+      fs === lastLayout.fs &&
+      Math.abs(measured - lastLayout.vh) <= 180;
+    if (isAddressBarShift) return lastLayout.vh;
+    lastLayout = { vw, vh: measured, fs };
+    return measured;
+  }
+
+  function scheduleResizeRender(force) {
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 800;
+    const fs = document.documentElement.dataset.gameFullscreen || '';
+    const isTouch = window.GameShell ? window.GameShell.isTouchMode() : !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (!force && isTouch && lastLayout.vw > 0 && Math.abs(vw - lastLayout.vw) <= 2 && fs === lastLayout.fs && Math.abs(vh - lastLayout.vh) <= 180) {
+      return;
+    }
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(renderNow, 120);
+    resizeTimer = window.setTimeout(() => {
+      if (dragController && dragController.isActive()) {
+        pendingResize = true;
+        return;
+      }
+      renderNow();
+    }, 120);
+  }
+
+  window.addEventListener('resize', () => scheduleResizeRender(false));
+  window.addEventListener('orientationchange', () => {
+    lastLayout = { vw: 0, vh: 0, fs: '' };
+    scheduleResizeRender(true);
+  });
+  window.addEventListener('game:fullscreenchange', () => {
+    lastLayout = { vw: 0, vh: 0, fs: '' };
+    scheduleResizeRender(true);
   });
 
   // Drag & Drop mit Kartenvorschau (Maus, Stift, Touch) – ergänzt das Antippen.
   if (window.GameCards) {
-    GameCards.makeDraggable({
+    dragController = GameCards.makeDraggable({
       root: $('game-table'),
       cardSelector: '#tableau .card, .free-cells .pile.occupied',
       targetSelector: '[data-drop]',
@@ -768,6 +834,12 @@
         // Kein render() während der Rückflug-Animation!
         clearSelectionVisuals();
         if (!hadTarget) announce('Karte zurückgelegt.');
+      },
+      onEnd() {
+        if (pendingResize) {
+          pendingResize = false;
+          window.requestAnimationFrame(renderNow);
+        }
       }
     });
   }

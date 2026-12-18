@@ -192,9 +192,13 @@ try {
     const shell = await evaluate(`(() => {
       const link = document.querySelector('.game-toolbar a[href]');
       const picker = document.querySelector('.game-style-control select');
+      const fsToggle = document.querySelector('.game-toolbar .game-fullscreen-toggle');
+      const openDetails = [...document.querySelectorAll('details[open]')].length;
       return {
         style: document.documentElement.dataset.gameStyle,
         pickerOptions: picker ? picker.options.length : 0,
+        hasFullscreen: !!fsToggle && fsToggle.getAttribute('aria-pressed') === 'false',
+        openDetails,
         backText: link ? link.textContent.trim() : '',
         backPath: link ? new URL(link.href).pathname : '',
         bodyOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
@@ -202,6 +206,8 @@ try {
     })()`);
     assert(shell.style === 'panda', `${game}: Panda hell is not the default`);
     assert(shell.pickerOptions === 3, `${game}: style picker is incomplete`);
+    assert(shell.hasFullscreen, `${game}: fullscreen toggle is missing from toolbar`);
+    assert(shell.openDetails === 0, `${game}: explanation/rules <details> should be collapsed by default`);
     assert(shell.backText.includes('Spieleübersicht'), `${game}: overview link is missing`);
     assert(shell.backPath.endsWith('/index.html'), `${game}: overview target is wrong`);
     assert(!shell.bodyOverflow, `${game}: page has unintended horizontal body overflow at 375px`);
@@ -338,6 +344,32 @@ try {
         return document.activeElement && document.activeElement.dataset.focusKey === key;
       })()`);
       assert(focusKept, `${game}: card focus was lost after selection`);
+
+      // v3.2: Kompakte Galaxy-Tablet-Spaltenabstände (1280×800) im Normal- und Vollbildmodus.
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
+      await delay(140);
+      const tabletSpacing = await evaluate(`(async () => {
+        function measureGap() {
+          const cols = [...document.querySelectorAll('#tableau .column')];
+          if (cols.length < 2) return 999;
+          const a = cols[0].getBoundingClientRect();
+          const b = cols[1].getBoundingClientRect();
+          return Math.round(b.left - a.right);
+        }
+        const normalGap = measureGap();
+        const fsBtn = document.querySelector('.game-fullscreen-toggle');
+        fsBtn.click();
+        await new Promise(resolve => setTimeout(resolve, 160));
+        const fsGap = measureGap();
+        const fsOverflow = document.documentElement.scrollWidth > document.documentElement.clientWidth;
+        fsBtn.click();
+        await new Promise(resolve => setTimeout(resolve, 140));
+        return { normalGap, fsGap, fsOverflow };
+      })()`);
+      assert(tabletSpacing.normalGap >= 2 && tabletSpacing.normalGap <= 14 && tabletSpacing.fsGap >= 2 && tabletSpacing.fsGap <= 14 && !tabletSpacing.fsOverflow,
+        `${game}: Galaxy-Tablet card column spacing too wide or overflowing ${JSON.stringify(tabletSpacing)}`);
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
+      await delay(120);
     }
 
     if (game === 'panda-spider') {
@@ -1669,6 +1701,117 @@ try {
         desktopV3.savedMatchesBlur && desktopV3.resumedAfterFocus && desktopV3.pausedOnBack && desktopV3.savedMatchesBack,
         `doppel-solitaer: auto-pause timer checks failed ${JSON.stringify(desktopV3)}`
       );
+
+      // v3.2: Eingeklappte Erklärungen, Touch-Drag-Selbstheilung (nach detached DOM & Langdruck),
+      // Adressleisten-Stabilität auf Tablet, ablenkungsfreier Vollbildmodus & kompakte Abstände.
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 680, mobile: true, deviceScaleFactor: 2 });
+      await delay(140);
+      const tabletAddressBarBefore = await evaluate(`(() => {
+        if (window.GameShell) GameShell.setInputMode('touch');
+        DoppelSolitaer.setOneClick(false);
+        DoppelSolitaer.newGame({ seed: 'doppel-smoke-deal', drawCount: 1, dealType: 'random' });
+        const table = document.querySelector('.game-table');
+        const guide = document.querySelector('details.guide');
+        const rules = document.querySelector('details.rules');
+        return {
+          guideCollapsed: !!guide && guide.open === false,
+          rulesCollapsed: !!rules && rules.open === false,
+          cardW: getComputedStyle(table).getPropertyValue('--card-w').trim(),
+          boardW: getComputedStyle(table).getPropertyValue('--board-w').trim()
+        };
+      })()`);
+      // Adressleiste blendet aus (+65px Höhe bei gleicher Breite) -> innere Skalierung bleibt unverändert!
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 745, mobile: true, deviceScaleFactor: 2 });
+      await delay(160);
+      const tabletV32 = await evaluate(`(async () => {
+        const table = document.querySelector('.game-table');
+        const cardWAfterAddr = getComputedStyle(table).getPropertyValue('--card-w').trim();
+        const boardWAfterAddr = getComputedStyle(table).getPropertyValue('--board-w').trim();
+
+        // 1) Touch-Langdruck (contextmenu während pointerdown) bewegt Karte NICHT und blockiert Drag NICHT.
+        const aceCol8 = document.querySelector('#tableau .column:nth-child(8) .card:last-child');
+        const r1 = aceCol8.getBoundingClientRect();
+        aceCol8.dispatchEvent(new PointerEvent('pointerdown', {
+          pointerId: 501, pointerType: 'touch', isPrimary: true, button: 0,
+          clientX: r1.left + r1.width / 2, clientY: r1.top + r1.height / 2, bubbles: true, cancelable: true
+        }));
+        aceCol8.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        const stillNotMovedByLongPress = DoppelSolitaer.getState().foundations.every(p => p.length === 0);
+        // Simuliere verlorenes pointerup + DOM-Neuaufbau (bisheriger permanenter Drag-Lockup!)
+        DoppelSolitaer.restart();
+        await new Promise(resolve => setTimeout(resolve, 30));
+
+        // 2) Echter Touch-Drag (pointerdown -> pointermove -> pointerup) auf passendes Fundament muss weiterhin funktionieren!
+        const aceAfter = document.querySelector('#tableau .column:nth-child(8) .card:last-child');
+        const aceSuit = aceAfter.dataset.suit;
+        const targetFnd = document.querySelector('#foundations .foundation[data-suit="' + aceSuit + '"]');
+        const ar = aceAfter.getBoundingClientRect();
+        const fr = targetFnd.getBoundingClientRect();
+        aceAfter.dispatchEvent(new PointerEvent('pointerdown', {
+          pointerId: 502, pointerType: 'touch', isPrimary: true, button: 0,
+          clientX: ar.left + ar.width / 2, clientY: ar.top + ar.height / 2, bubbles: true, cancelable: true
+        }));
+        window.dispatchEvent(new PointerEvent('pointermove', {
+          pointerId: 502, pointerType: 'touch', isPrimary: true, button: 0,
+          clientX: ar.left + ar.width / 2 + 20, clientY: ar.top + ar.height / 2 - 20, bubbles: true, cancelable: true
+        }));
+        window.dispatchEvent(new PointerEvent('pointermove', {
+          pointerId: 502, pointerType: 'touch', isPrimary: true, button: 0,
+          clientX: fr.left + fr.width / 2, clientY: fr.top + fr.height / 2, bubbles: true, cancelable: true
+        }));
+        window.dispatchEvent(new PointerEvent('pointerup', {
+          pointerId: 502, pointerType: 'touch', isPrimary: true, button: 0,
+          clientX: fr.left + fr.width / 2, clientY: fr.top + fr.height / 2, bubbles: true, cancelable: true
+        }));
+        await new Promise(resolve => setTimeout(resolve, 40));
+        const touchDragMovedAce = DoppelSolitaer.getState().foundations.some(p => p.length === 1 && p[0].rank === 1);
+
+        // 3) Vollbildmodus umschalten: Titel, Erklärungen, Regeln & Footer weg; Score, Aktionen & Spielfeld sichtbar mit engen Abständen.
+        const fsBtn = document.querySelector('.game-fullscreen-toggle');
+        fsBtn.click();
+        await new Promise(resolve => setTimeout(resolve, 160));
+        const fsActive = document.documentElement.dataset.gameFullscreen === 'true' && fsBtn.getAttribute('aria-pressed') === 'true';
+        const hiddenInFs = ['header.top .title-row', 'header.top h1', 'a.back', 'details.guide', 'details.rules', 'footer']
+          .every(sel => {
+            const el = document.querySelector(sel);
+            return !!el && (getComputedStyle(el).display === 'none' || el.getBoundingClientRect().height === 0);
+          });
+        const visibleInFs = ['.scorebar', '.actionbar', '.game-table', '.game-fullscreen-toggle']
+          .every(sel => {
+            const el = document.querySelector(sel);
+            return !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+          });
+        const c0 = document.querySelector('#tableau .column:nth-child(1)').getBoundingClientRect();
+        const c1 = document.querySelector('#tableau .column:nth-child(2)').getBoundingClientRect();
+        const fsColGap = Math.round(c1.left - c0.right);
+        const fsOverflow = document.documentElement.scrollWidth > document.documentElement.clientWidth;
+
+        fsBtn.click();
+        await new Promise(resolve => setTimeout(resolve, 140));
+        const fsExited = !document.documentElement.dataset.gameFullscreen && getComputedStyle(document.querySelector('header.top h1')).display !== 'none';
+
+        return {
+          cardWAfterAddr,
+          boardWAfterAddr,
+          stillNotMovedByLongPress,
+          touchDragMovedAce,
+          fsActive,
+          hiddenInFs,
+          visibleInFs,
+          fsColGap,
+          fsOverflow,
+          fsExited
+        };
+      })()`);
+      assert(tabletAddressBarBefore.guideCollapsed && tabletAddressBarBefore.rulesCollapsed,
+        `doppel-solitaer: explanations must start collapsed ${JSON.stringify(tabletAddressBarBefore)}`);
+      assert(tabletAddressBarBefore.cardW === tabletV32.cardWAfterAddr && tabletAddressBarBefore.boardW === tabletV32.boardWAfterAddr,
+        `doppel-solitaer: address-bar height shift rescaled inner board ${JSON.stringify({ before: tabletAddressBarBefore, after: tabletV32 })}`);
+      assert(tabletV32.stillNotMovedByLongPress && tabletV32.touchDragMovedAce,
+        `doppel-solitaer: touch drag recovery after long-press/re-render failed ${JSON.stringify(tabletV32)}`);
+      assert(tabletV32.fsActive && tabletV32.hiddenInFs && tabletV32.visibleInFs && !tabletV32.fsOverflow && tabletV32.fsColGap >= 2 && tabletV32.fsColGap <= 12 && tabletV32.fsExited,
+        `doppel-solitaer: fullscreen mode or tablet spacing check failed ${JSON.stringify(tabletV32)}`);
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
     }
 
     if (game === 'texttl') {
@@ -1843,7 +1986,7 @@ try {
     };
   })()`);
   assert(launcher.count === 21 && launcher.unique === 21 && launcher.allTargetsLoad && launcher.headerCount === '21', `launcher: expected 21 unique loadable games ${JSON.stringify(launcher)}`);
-  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 3.1') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.hasDoppelSolitaer && launcher.actionChip && !launcher.overflow, `launcher: v3.1 integration is incomplete ${JSON.stringify(launcher)}`);
+  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 3.2') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.hasDoppelSolitaer && launcher.actionChip && !launcher.overflow, `launcher: v3.2 integration is incomplete ${JSON.stringify(launcher)}`);
 
   // v1.9: Kategorie-Chips, Suche und Ton-Schalter des Launchers.
   const launcherFilters = await evaluate(`(async () => {

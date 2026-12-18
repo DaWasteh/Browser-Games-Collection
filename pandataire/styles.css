@@ -227,8 +227,8 @@ footer {
   display: flex;
   justify-content: center;
   align-items: end;
-  gap: clamp(1rem, 3vw, 2rem);
-  margin-top: .65rem;
+  gap: clamp(.85rem, 2.2vw, 1.5rem);
+  margin-top: .55rem;
 }
 
 .pile-wrap {
@@ -454,12 +454,12 @@ footer {
   }
 
   .tableau {
-    --tableau-h: clamp(180px, min(56vw, calc(100dvh - 385px)), 290px);
+    --tableau-h: clamp(180px, min(56vw, calc(100svh - 385px)), 290px);
   }
 
   .tableau[data-mode="golf"],
   .tableau[data-mode="pyramid"] {
-    --tableau-h: clamp(210px, min(72vw, calc(100dvh - 375px)), 355px);
+    --tableau-h: clamp(210px, min(72vw, calc(100svh - 375px)), 355px);
   }
 
   .piles {
@@ -527,17 +527,17 @@ footer {
   }
 
   .tableau {
-    --tableau-h: clamp(170px, calc(100dvh - 350px), 355px);
+    --tableau-h: clamp(170px, calc(100svh - 350px), 355px);
   }
 
   .tableau[data-mode="golf"],
   .tableau[data-mode="pyramid"] {
-    --tableau-h: clamp(180px, calc(100dvh - 340px), 380px);
+    --tableau-h: clamp(180px, calc(100svh - 340px), 380px);
   }
 
   .piles {
     margin-top: .4rem;
-    gap: 1.25rem;
+    gap: 1.15rem;
   }
 
   .pile-wrap h2 {
@@ -546,7 +546,7 @@ footer {
   }
 
   .pile {
-    width: clamp(48px, 10.5dvh, 76px);
+    width: clamp(48px, 10.5svh, 76px);
   }
 
   .controls {
@@ -571,27 +571,27 @@ footer {
   }
 
   .tableau {
-    --tableau-h: clamp(140px, calc(100dvh - 225px), 250px);
+    --tableau-h: clamp(140px, calc(100svh - 225px), 250px);
   }
 
   .tableau[data-mode="golf"],
   .tableau[data-mode="pyramid"] {
-    --tableau-h: clamp(148px, calc(100dvh - 220px), 265px);
+    --tableau-h: clamp(148px, calc(100svh - 220px), 265px);
   }
 
   .pile {
-    width: clamp(40px, 12dvh, 58px);
+    width: clamp(40px, 12svh, 58px);
   }
 }
 
 @media (min-width: 1200px) and (max-height: 820px) {
   .tableau {
-    --tableau-h: clamp(235px, calc(100dvh - 315px), 365px);
+    --tableau-h: clamp(235px, calc(100svh - 315px), 365px);
   }
 
   .tableau[data-mode="golf"],
   .tableau[data-mode="pyramid"] {
-    --tableau-h: clamp(255px, calc(100dvh - 305px), 395px);
+    --tableau-h: clamp(255px, calc(100svh - 305px), 395px);
   }
 }
 
@@ -621,6 +621,20 @@ footer {
   .tableau[data-mode="pyramid"] .card {
     width: min(12.6%, 94px);
   }
+}
+
+html[data-game-fullscreen="true"] .tableau {
+  --tableau-h: clamp(180px, min(58vw, calc(100dvh - 245px)), 405px);
+  width: min(900px, 100%, calc(var(--tableau-h) * 2.35));
+}
+html[data-game-fullscreen="true"] .tableau[data-mode="golf"],
+html[data-game-fullscreen="true"] .tableau[data-mode="pyramid"] {
+  --tableau-h: clamp(205px, min(74vw, calc(100dvh - 235px)), 435px);
+  width: min(760px, 100%, calc(var(--tableau-h) * 1.75));
+}
+html[data-game-fullscreen="true"] .piles {
+  gap: clamp(.75rem, 1.8vw, 1.35rem);
+  margin-top: .38rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -565,21 +565,61 @@
     return button;
   }
 
-  // Kartengeometrie aus der realen Spaltenbreite und Viewport-Höhe:
+  let svhProbe = null;
+  let lastLayout = { vw: 0, vh: 0, fs: '' };
+  function stableViewportHeight() {
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 800;
+    const fs = document.documentElement.dataset.gameFullscreen || '';
+    const isTouch = window.GameShell ? window.GameShell.isTouchMode() : !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    let measured = vh;
+    if (fs !== 'true' && typeof CSS !== 'undefined' && CSS.supports && CSS.supports('height', '100svh')) {
+      if (!svhProbe && document.body) {
+        svhProbe = document.createElement('div');
+        svhProbe.setAttribute('aria-hidden', 'true');
+        svhProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none;z-index:-1;';
+        document.body.appendChild(svhProbe);
+      }
+      const probeH = svhProbe ? svhProbe.getBoundingClientRect().height : 0;
+      if (probeH >= 240) measured = Math.round(probeH);
+    }
+    const isAddressBarShift =
+      isTouch &&
+      lastLayout.vw > 0 &&
+      Math.abs(vw - lastLayout.vw) <= 2 &&
+      fs === lastLayout.fs &&
+      Math.abs(measured - lastLayout.vh) <= 180;
+    if (isAddressBarShift) return lastLayout.vh;
+    lastLayout = { vw, vh: measured, fs };
+    return measured;
+  }
+
+  // Kartengeometrie aus der realen Spaltenbreite und stabilen Viewport-Höhe:
   // lange Spalten komprimieren sich dynamisch, damit nichts im Bild abgeschnitten wird.
   function geometry() {
     const style = getComputedStyle(els.tableau);
     const gap = Number.parseFloat(style.columnGap) || 2;
-    const width = Math.max(260, els.tableau.clientWidth || 700);
-    const columnWidth = (width - gap * 9) / 10;
-    const vh = window.innerHeight || 800;
-    const maxCardW = window.innerWidth >= 1920 ? 116 : 96;
-    const heightCappedW = vh <= 820 ? Math.max(36, Math.floor(vh * 0.165 * 0.72)) : maxCardW;
-    const cardWidth = Math.min(maxCardW, heightCappedW, Math.max(24, columnWidth - 2));
-    const cardHeight = cardWidth / 0.72;
-    els.tableau.style.setProperty('--card-w', `${Math.round(cardWidth)}px`);
-
     const area = els.tableau.closest('.tableau-area');
+    const areaStyle = area ? getComputedStyle(area) : null;
+    const areaPadX = areaStyle
+      ? (parseFloat(areaStyle.paddingLeft) + parseFloat(areaStyle.paddingRight) + parseFloat(areaStyle.borderLeftWidth) + parseFloat(areaStyle.borderRightWidth))
+      : 16;
+    const parentWidth = area && area.parentElement ? area.parentElement.clientWidth : 0;
+    const width = Math.max(260, Math.floor(parentWidth > 0 ? parentWidth - areaPadX : (els.tableau.clientWidth || 700)));
+    const columnWidth = (width - gap * 9) / 10;
+    const vh = stableViewportHeight();
+    const maxCardW = window.innerWidth >= 1920 ? 114 : 102;
+    const heightCappedW = Math.max(36, Math.floor(vh * 0.185 * 0.72));
+    const cardWidth = Math.floor(Math.min(maxCardW, heightCappedW, Math.max(24, columnWidth)));
+    const cardHeight = cardWidth / 0.72;
+    const boardWidth = Math.min(width, Math.ceil(10 * cardWidth + 9 * gap));
+    els.tableau.style.setProperty('--card-w', `${cardWidth}px`);
+    if (area) {
+      area.style.setProperty('--card-w', `${cardWidth}px`);
+      area.style.setProperty('--board-w', `${boardWidth}px`);
+      area.style.setProperty('--area-pad-x', `${Math.ceil(areaPadX)}px`);
+    }
+
     const stockRow = area && area.querySelector('.stock-row');
     const stockH = stockRow ? stockRow.getBoundingClientRect().height + 10 : 48;
     const areaOffset = area ? Math.min(area.offsetTop, Math.round(vh * 0.36)) : 165;
@@ -739,14 +779,40 @@
   window.addEventListener('pageshow', resumeClock);
 
   let resizeTimer = 0;
-  window.addEventListener('resize', () => {
+  let pendingResize = false;
+  let dragController = null;
+
+  function scheduleResizeRender(force) {
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 800;
+    const fs = document.documentElement.dataset.gameFullscreen || '';
+    const isTouch = window.GameShell ? window.GameShell.isTouchMode() : !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (!force && isTouch && lastLayout.vw > 0 && Math.abs(vw - lastLayout.vw) <= 2 && fs === lastLayout.fs && Math.abs(vh - lastLayout.vh) <= 180) {
+      return;
+    }
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(renderNow, 120);
+    resizeTimer = window.setTimeout(() => {
+      if (dragController && dragController.isActive()) {
+        pendingResize = true;
+        return;
+      }
+      renderNow();
+    }, 120);
+  }
+
+  window.addEventListener('resize', () => scheduleResizeRender(false));
+  window.addEventListener('orientationchange', () => {
+    lastLayout = { vw: 0, vh: 0, fs: '' };
+    scheduleResizeRender(true);
+  });
+  window.addEventListener('game:fullscreenchange', () => {
+    lastLayout = { vw: 0, vh: 0, fs: '' };
+    scheduleResizeRender(true);
   });
 
   // Drag & Drop mit Kartenvorschau (Maus, Stift, Touch) – ergänzt das Antippen.
   if (window.GameCards) {
-    GameCards.makeDraggable({
+    dragController = GameCards.makeDraggable({
       root: els.tableau,
       cardSelector: '.card',
       targetSelector: '[data-drop-column]',
@@ -779,6 +845,12 @@
         // Kein render() während der Rückflug-Animation!
         clearSelectionVisuals();
         if (!hadTarget) announce('Karte zurückgelegt.');
+      },
+      onEnd() {
+        if (pendingResize) {
+          pendingResize = false;
+          window.requestAnimationFrame(renderNow);
+        }
       }
     });
   }

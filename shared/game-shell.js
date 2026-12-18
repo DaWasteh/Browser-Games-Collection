@@ -5,6 +5,9 @@
   const STYLES = new Set(['panda', 'night', 'contrast']);
   const root = document.documentElement;
   const inputListeners = new Set();
+  const fullscreenListeners = new Set();
+  let fullscreenActive = false;
+  let nativeFullscreenEntered = false;
 
   function detectInitialTouch() {
     const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -44,6 +47,97 @@
     setInputMode('touch');
   }, { capture: true, passive: true });
 
+  function getNativeFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function syncFullscreenUI() {
+    if (fullscreenActive) root.dataset.gameFullscreen = 'true';
+    else delete root.dataset.gameFullscreen;
+    document.querySelectorAll('.game-fullscreen-toggle').forEach(button => {
+      button.setAttribute('aria-pressed', fullscreenActive ? 'true' : 'false');
+      button.setAttribute('aria-label', fullscreenActive ? 'Vollbild beenden' : 'Vollbild einschalten');
+      button.title = fullscreenActive
+        ? 'Vollbildmodus beenden'
+        : 'Vollbildmodus (nur Spielstand, Einstellungen & Spielfeld)';
+      const icon = button.querySelector('.game-sound-icon');
+      const text = button.querySelector('.game-sound-text');
+      if (icon) icon.textContent = fullscreenActive ? '✕' : '⛶';
+      if (text) text.textContent = fullscreenActive ? 'Vollbild aus' : 'Vollbild';
+    });
+  }
+
+  function notifyFullscreenChange() {
+    fullscreenListeners.forEach(fn => {
+      try { fn(fullscreenActive); } catch (_error) { /* optional */ }
+    });
+    try {
+      window.dispatchEvent(new CustomEvent('game:fullscreenchange', { detail: { fullscreen: fullscreenActive } }));
+    } catch (_error) { /* optional */ }
+    window.requestAnimationFrame(() => {
+      try { window.dispatchEvent(new Event('resize')); } catch (_error) { /* optional */ }
+    });
+  }
+
+  function setFullscreen(enabled) {
+    const next = Boolean(enabled);
+    if (next === fullscreenActive) return;
+    fullscreenActive = next;
+    syncFullscreenUI();
+    if (next) {
+      nativeFullscreenEntered = false;
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (typeof req === 'function' && !getNativeFullscreenElement()) {
+        try {
+          const maybePromise = req.call(root);
+          if (maybePromise && typeof maybePromise.catch === 'function') {
+            maybePromise.catch(() => { /* CSS-Vollbild-Fallback bleibt aktiv. */ });
+          }
+        } catch (_error) { /* CSS-Vollbild-Fallback bleibt aktiv. */ }
+      }
+    } else {
+      nativeFullscreenEntered = false;
+      if (getNativeFullscreenElement()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (typeof exit === 'function') {
+          try {
+            const maybePromise = exit.call(document);
+            if (maybePromise && typeof maybePromise.catch === 'function') {
+              maybePromise.catch(() => { /* optional */ });
+            }
+          } catch (_error) { /* optional */ }
+        }
+      }
+    }
+    notifyFullscreenChange();
+  }
+
+  function toggleFullscreen() {
+    setFullscreen(!fullscreenActive);
+  }
+
+  function handleNativeFullscreenChange() {
+    const nativeEl = getNativeFullscreenElement();
+    if (nativeEl) {
+      nativeFullscreenEntered = true;
+      if (!fullscreenActive) {
+        fullscreenActive = true;
+        syncFullscreenUI();
+      }
+      notifyFullscreenChange();
+    } else if (nativeFullscreenEntered) {
+      nativeFullscreenEntered = false;
+      if (fullscreenActive) {
+        fullscreenActive = false;
+        syncFullscreenUI();
+        notifyFullscreenChange();
+      }
+    }
+  }
+
+  document.addEventListener('fullscreenchange', handleNativeFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', handleNativeFullscreenChange);
+
   window.GameShell = Object.freeze({
     getInputMode: () => inputMode,
     isTouchMode: () => inputMode === 'touch',
@@ -52,6 +146,13 @@
     onInputModeChange(listener) {
       if (typeof listener === 'function') inputListeners.add(listener);
       return () => inputListeners.delete(listener);
+    },
+    isFullscreen: () => fullscreenActive,
+    setFullscreen,
+    toggleFullscreen,
+    onFullscreenChange(listener) {
+      if (typeof listener === 'function') fullscreenListeners.add(listener);
+      return () => fullscreenListeners.delete(listener);
     },
     getStyle: () => root.dataset.gameStyle || 'panda',
     setStyle: style => applyStyle(style, true)
@@ -134,6 +235,23 @@
     return button;
   }
 
+  function createFullscreenToggle() {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'game-sound-toggle game-fullscreen-toggle';
+    const icon = document.createElement('span');
+    icon.className = 'game-sound-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.className = 'game-sound-text';
+    button.append(icon, text);
+    button.addEventListener('click', () => {
+      toggleFullscreen();
+      if (window.GameAudio && !window.GameAudio.isMuted()) window.GameAudio.play('tap');
+    });
+    return button;
+  }
+
   const dialogState = new WeakMap();
   let lastPageFocus = null;
   document.addEventListener('focusin', event => {
@@ -200,8 +318,10 @@
       const soundToggle = createSoundToggle();
       if (soundToggle) controls.append(soundToggle);
       controls.append(createStylePicker());
+      if (backLink) controls.append(createFullscreenToggle());
       toolbar.append(controls);
       header.prepend(toolbar);
+      syncFullscreenUI();
     }
 
     const dialogs = [...document.querySelectorAll('[role="dialog"]')];

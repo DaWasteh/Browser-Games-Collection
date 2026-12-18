@@ -252,13 +252,17 @@ const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
 for (const pattern of [
   /lang="de"/, /data-card-face="jumbo"/, /engine\.js/, /game\.js" defer/, /\.\.\/shared\/game-shell\.js/,
   /role="status"[^>]*aria-live="polite"/, /role="dialog"[^>]*aria-modal="true"/,
-  /id="hint"/, /id="daily"/, /id="restart"/, /id="draw-mode"/, /id="one-click"/, /id="deck-colors"/
+  /id="hint"/, /id="daily"/, /id="restart"/, /id="draw-mode"/, /id="one-click"/, /id="deck-colors"/,
+  /<details class="guide">/, /<details class="rules">/
 ]) assert.match(html, pattern);
+assert.doesNotMatch(html, /<details[^>]*\bopen\b/);
 assert.doesNotMatch(html, /onclick=/);
 assert.doesNotMatch(html, /https?:\/\//);
 assert.doesNotMatch(js, /\.innerHTML\s*=/);
 assert.match(js, /GameCards\.makeDraggable/);
 assert.match(js, /GameCards\.flip/);
+assert.match(js, /stableViewportHeight/);
+assert.match(js, /game:fullscreenchange/);
 assert.match(html, /shared\/card-deck\.js/);
 assert.match(js, /visibilitychange/);
 assert.match(js, /addEventListener\(['"]blur['"]/);

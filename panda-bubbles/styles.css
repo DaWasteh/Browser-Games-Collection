@@ -180,9 +180,12 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); o
 .controls { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .controls button { padding: .55rem .45rem; }
 .controls #new-btn { grid-column: 1 / -1; }
-.special-note { display: grid; grid-template-columns: auto 1fr; gap: .6rem; margin-top: .9rem; padding: .75rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: .85rem; background: color-mix(in srgb, var(--accent) 7%, var(--panel2)); }
-.special-note > span { font-size: 1.5rem; }
-.special-note p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+.special-note { margin-top: .75rem; padding: .35rem .7rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: .85rem; background: color-mix(in srgb, var(--accent) 7%, var(--panel2)); }
+.special-note summary { display: flex; align-items: center; gap: .45rem; cursor: pointer; font-size: .84rem; color: var(--ink); list-style: none; }
+.special-note summary::-webkit-details-marker { display: none; }
+.special-note summary::before { content: "▸"; display: inline-block; font-size: .95em; line-height: 1; transition: transform .15s ease; }
+.special-note[open] > summary::before { transform: rotate(90deg); }
+.special-note p { margin: .35rem 0 .25rem; color: var(--muted); font-size: .8rem; line-height: 1.45; }
 .special-note strong { color: var(--ink); }
 
 .stage-overlay, .result { display: grid; place-items: center; }
@@ -290,7 +293,7 @@ html[data-game-style="contrast"] .danger-label { border: 1px solid #fff; backgro
 @media (max-width: 340px) {
   .controls { grid-template-columns: 1fr 1fr; }
   .controls #new-btn { grid-column: 1 / -1; }
-  .special-note { grid-template-columns: 1fr; text-align: center; }
+  .special-note { text-align: left; }
 }
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
   .site-header, main, footer { width: min(100% - .75rem, 1080px); }

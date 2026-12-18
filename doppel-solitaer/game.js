@@ -65,6 +65,9 @@
   let pendingFocusKey = '';
   let winRecorded = false;
   let resizeTimer = 0;
+  let pendingResize = false;
+  let dragController = null;
+  let lastLayout = { vw: 0, vh: 0, fs: '' };
   let lastTap = { key: '', time: 0 };
   let oneClickMode = loadOneClickPreference();
   let stats = loadStats();
@@ -500,7 +503,11 @@
     sfx('hint');
     say(`Hinweis: ${describeHint(hintMove)}`);
     render();
-    hintTimer = window.setTimeout(() => { hintMove = null; hintTimer = 0; render(); }, 3600);
+    hintTimer = window.setTimeout(() => {
+      hintMove = null;
+      hintTimer = 0;
+      ui.table?.querySelectorAll('.hinted').forEach(el => el.classList.remove('hinted'));
+    }, 3600);
   }
 
   function chooseSource(source, event) {
@@ -570,6 +577,10 @@
 
   function quickMoveFromContext(source, event) {
     if (!state || state.status !== 'playing') return;
+    if (event.pointerType === 'touch' || (dragController && dragController.isActive())) {
+      event.preventDefault();
+      return;
+    }
     event.preventDefault();
     if (tryQuickMove(source, true)) return;
     const cards = E.sourceCards(state, source);
@@ -609,25 +620,59 @@
     return button;
   }
 
+  let svhProbe = null;
+  function stableViewportHeight() {
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 800;
+    const fs = document.documentElement.dataset.gameFullscreen || '';
+    const isTouch = window.GameShell ? window.GameShell.isTouchMode() : !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    let measured = vh;
+    if (fs !== 'true' && typeof CSS !== 'undefined' && CSS.supports && CSS.supports('height', '100svh')) {
+      if (!svhProbe && document.body) {
+        svhProbe = document.createElement('div');
+        svhProbe.setAttribute('aria-hidden', 'true');
+        svhProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none;z-index:-1;';
+        document.body.appendChild(svhProbe);
+      }
+      const probeH = svhProbe ? svhProbe.getBoundingClientRect().height : 0;
+      if (probeH >= 240) measured = Math.round(probeH);
+    }
+    const isAddressBarShift =
+      isTouch &&
+      lastLayout.vw > 0 &&
+      Math.abs(vw - lastLayout.vw) <= 2 &&
+      fs === lastLayout.fs &&
+      Math.abs(measured - lastLayout.vh) <= 180;
+    if (isAddressBarShift) return lastLayout.vh;
+    lastLayout = { vw, vh: measured, fs };
+    return measured;
+  }
+
   function tableauGeometry() {
     const style = getComputedStyle(ui.tableau);
     const colGap = Number.parseFloat(style.columnGap) || 6;
-    const width = Math.max(240, ui.tableau.clientWidth || 720);
+    const tableStyle = ui.table ? getComputedStyle(ui.table) : null;
+    const tablePadX = tableStyle
+      ? (parseFloat(tableStyle.paddingLeft) + parseFloat(tableStyle.paddingRight) + parseFloat(tableStyle.borderLeftWidth) + parseFloat(tableStyle.borderRightWidth))
+      : 16;
+    const parentWidth = ui.table && ui.table.parentElement ? ui.table.parentElement.clientWidth : 0;
+    const width = Math.max(240, Math.floor((parentWidth > 0 ? parentWidth - tablePadX : (ui.tableau.clientWidth || 720))));
     const vw = window.innerWidth || 1024;
-    const vh = window.innerHeight || 800;
+    const vh = stableViewportHeight();
+    const fs = document.documentElement.dataset.gameFullscreen === 'true';
     const stackedTop = vw <= 600 || (vw <= 768 && vh >= 520);
 
-    const maxCardW = vw >= 1440 ? 144 : 132;
-    const heightRatio = vh <= 700 ? 0.185 : 0.205;
-    const heightCappedW = vh <= 960 ? Math.max(38, Math.floor(vh * heightRatio * 0.72)) : maxCardW;
+    const maxCardW = vw >= 1440 ? 132 : 124;
+    const heightRatio = fs ? 0.22 : 0.215;
+    const heightCappedW = Math.max(38, Math.floor(vh * heightRatio * 0.72));
     const columnWidth = (width - colGap * (E.TABLEAU_COLS - 1)) / E.TABLEAU_COLS;
     const cardWidth = Math.floor(Math.min(maxCardW, heightCappedW, Math.max(26, columnWidth)));
     const cardHeight = cardWidth / .72;
 
     const fndStyle = getComputedStyle(ui.foundations);
     const fndGap = Number.parseFloat(fndStyle.columnGap) || 4;
-    const tableStyle = ui.table ? getComputedStyle(ui.table) : null;
     const fndSplit = tableStyle ? (Number.parseFloat(tableStyle.getPropertyValue('--fnd-split')) || 0) : 0;
+    const tableauTotalW = E.TABLEAU_COLS * cardWidth + (E.TABLEAU_COLS - 1) * colGap;
 
     let topCardWidth;
     let stockCardWidth;
@@ -637,13 +682,13 @@
       stockCardWidth = Math.floor(Math.min(92, Math.max(42, topCardWidth * 1.15), width * 0.28));
     } else {
       const totalGaps = colGap * 2 + fndGap * 7 + fndSplit + 4;
-      const maxTopW = (width - totalGaps) / 10.42;
+      const topBudgetW = Math.min(width, Math.max(tableauTotalW, width * 0.92));
+      const maxTopW = (topBudgetW - totalGaps) / 10.42;
       topCardWidth = Math.floor(Math.min(cardWidth, Math.max(26, maxTopW)));
       stockCardWidth = topCardWidth;
     }
 
     if (ui.table) {
-      const tableauTotalW = E.TABLEAU_COLS * cardWidth + (E.TABLEAU_COLS - 1) * colGap;
       const topTotalW = stackedTop
         ? Math.max(8 * topCardWidth + 7 * fndGap + fndSplit, stockCardWidth * 2.42 + colGap)
         : (stockCardWidth * 2.42 + 8 * topCardWidth + 2 * colGap + 7 * fndGap + fndSplit);
@@ -652,6 +697,7 @@
       ui.table.style.setProperty('--top-card-w', `${topCardWidth}px`);
       ui.table.style.setProperty('--stock-card-w', `${stockCardWidth}px`);
       ui.table.style.setProperty('--board-w', `${boardWidth}px`);
+      ui.table.style.setProperty('--table-pad-x', `${Math.ceil(tablePadX)}px`);
     }
 
     const topPiles = ui.table && ui.table.querySelector('.top-piles');
@@ -979,7 +1025,7 @@
   }
 
   if (window.GameCards) {
-    GameCards.makeDraggable({
+    dragController = GameCards.makeDraggable({
       root: ui.table,
       threshold: 9,
       cardSelector: '[data-drag-source]',
@@ -1037,7 +1083,13 @@
         flipOverrides = null;
         return ok;
       },
-      cancel(_source, hadTarget) { if (!hadTarget) say('Karte wieder zurückgelegt.'); }
+      cancel(_source, hadTarget) { if (!hadTarget) say('Karte wieder zurückgelegt.'); },
+      onEnd() {
+        if (pendingResize) {
+          pendingResize = false;
+          window.requestAnimationFrame(renderNow);
+        }
+      }
     });
   }
 
@@ -1084,9 +1136,34 @@
   ui.resultDaily.addEventListener('click', () => executeAction({ kind: 'daily', drawCount: state.drawCount }));
   ui.resultUndo.addEventListener('click', undo);
 
-  window.addEventListener('resize', () => {
+  function scheduleResizeRender(force) {
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 800;
+    const fs = document.documentElement.dataset.gameFullscreen || '';
+    const isTouch = window.GameShell ? window.GameShell.isTouchMode() : !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    // Adressleisten-Blenden auf Mobil-/Tablet-Browsern (nur geringe Höhenänderung bei gleicher Breite)
+    // dürfen weder Karten neu skalieren noch das Tableau unter dem Finger neu aufbauen.
+    if (!force && isTouch && lastLayout.vw > 0 && Math.abs(vw - lastLayout.vw) <= 2 && fs === lastLayout.fs && Math.abs(vh - lastLayout.vh) <= 180) {
+      return;
+    }
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(renderNow, 100);
+    resizeTimer = window.setTimeout(() => {
+      if (dragController && dragController.isActive()) {
+        pendingResize = true;
+        return;
+      }
+      renderNow();
+    }, 100);
+  }
+
+  window.addEventListener('resize', () => scheduleResizeRender(false));
+  window.addEventListener('orientationchange', () => {
+    lastLayout = { vw: 0, vh: 0, fs: '' };
+    scheduleResizeRender(true);
+  });
+  window.addEventListener('game:fullscreenchange', () => {
+    lastLayout = { vw: 0, vh: 0, fs: '' };
+    scheduleResizeRender(true);
   });
   window.addEventListener('gamecards:deckchange', syncDeckButton);
   window.addEventListener('storage', event => {

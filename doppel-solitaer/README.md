@@ -14,7 +14,9 @@ Doppel-Solitär ist ein vollständig offline spielbares **Doppel-Klondike** mit 
 
 ## Komfort-Bedienung
 
-- **Magnetisches Drag & Drop:** Karten und Folgen mit echter Kartenvorschau direkt an ein markiertes Ziel ziehen; Asse rasten im Fundamentbereich geschmeidig am passenden Symbol-Feld ein.
+- **Magnetisches Drag & Drop:** Karten und Folgen mit echter Kartenvorschau direkt an ein markiertes Ziel ziehen; Asse rasten im Fundamentbereich geschmeidig am passenden Symbol-Feld ein. Auf Tablets bleibt Touch-Ziehen auch nach Langdruck, Hinweisen oder Adressleisten-Wechseln stabil.
+- **Vollbildmodus (`⛶ Vollbild`):** Blendet Titel, Erklärungen, Regeln und Fußzeile aus, sodass nur Spielstand-/Zeitleiste, Einstellungen/Aktionen und das Spielfeld mit kompakten Abständen im Fokus stehen.
+- **Eingeklappte Anleitungen:** Kurzanleitung und vollständige Regeln starten platzsparend eingeklappt und öffnen sich bei Bedarf per Klick.
 - **Antippen & Ziel wählen:** Karte oder Folge anklicken, danach auf eine hervorgehobene Spalte oder ein Fundament tippen.
 - **Doppelklick / Doppeltippen & Rechtsklick:** Bewegt eine passende Karte direkt aufs passende Farb-Fundament oder auf die beste freie Tableau-Spalte.
 - **☝️ Ein-Klick-Zug (`E`):** Ein einzelner Klick reicht, um jede passende Karte oder Folge sofort ans beste Ziel zu bewegen.

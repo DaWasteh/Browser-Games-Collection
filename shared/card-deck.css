@@ -64,8 +64,13 @@ html[data-game-style="contrast"] {
 .pc-card[data-suit="H"], .pc-card[data-suit="D"] { --pc-ink: var(--pc-ink-red); }
 html[data-card-deck="four"] .pc-card[data-suit="D"] { --pc-ink: var(--pc-ink-blue); }
 html[data-card-deck="four"] .pc-card[data-suit="C"] { --pc-ink: var(--pc-ink-green); }
-.pc-card:not(.pc-back):not(:disabled) { cursor: grab; touch-action: none; }
-.pc-card:not(.pc-back):not(:disabled):active { cursor: grabbing; }
+.pc-card:not(.pc-back):not(:disabled),
+[data-drag-source]:not(:disabled) { cursor: grab; touch-action: none; }
+html[data-input-mode="touch"] :is(.pc-card:not(.pc-back):not(:disabled), [data-drag-source]:not(:disabled)) {
+  touch-action: none;
+}
+.pc-card:not(.pc-back):not(:disabled):active,
+[data-drag-source]:not(:disabled):active { cursor: grabbing; }
 .pc-card:disabled { cursor: default; }
 .pc-card > * { pointer-events: none; }
 

@@ -83,6 +83,24 @@ Gloamdeep bringt zusätzlich eigene Browser-Tests mit: `node gloamdeep/tests/smo
 Etagen und Wächter) und `node gloamdeep/tests/soak.mjs` (Bot kämpft beschleunigt durch
 20 Etagen inklusive aller vier Wächter).
 
+## ✨ Neu in v3.2
+
+### ♦️ Doppel-Solitär & Kartenspiele: Stabiler Touch-Drag, Vollbildmodus, eingeklappte Erklärungen & kompakte Tablet-Abstände
+
+- **Touch-Drag-Blockade auf Tablets behoben (`shared/card-deck.js`, `shared/card-deck.css`, `doppel-solitaer/game.js`):**
+  - Pointer-Capture wird erst ab echtem Ziehbeginn auf dem dauerhaften Spielfeld-Container statt auf flüchtigen Karten-Buttons gesetzt, und abgebrochene oder verwaiste Touch-Zustände (z. B. nach DOM-Neuaufbau, Adressleisten-Resize, Hinweis-Timeout, `lostpointercapture` oder Mehrfinger-Berührung) heilen sich automatisch selbst – Karten lassen sich dauerhaft per Touch ziehen statt plötzlich nur noch per Klick.
+  - Android-/Tablet-Langdruck (`contextmenu`) während eines Touch-Haltens wird sauber abgefangen, ohne den Desktop-Rechtsklick-Direktzug einzuschränken; alle ziehbaren Quellen inkl. Ablage (`[data-drag-source]`) erhalten zuverlässig `touch-action: none`.
+  - Hinweis-Timeouts entfernen Markierungen direkt ohne vollständigen Tableau-Neuaufbau, und Resize-Renderings warten, bis ein laufender Touch-Kontakt beendet ist.
+- **Keine merkwürdige Innen-Skalierung beim Ausblenden der Browser-Adressleiste:**
+  - `doppel-solitaer`, `panndike`, `pandacell`, `panda-spider`, `pandataire` und `pahjong` nutzen eine stabile Viewport-Höhe (`100svh` + Adressleisten-Filter auf Touch-Geräten) ohne harte Sprungschwellen, sodass das innere Spielfeld beim Scrollen ruhig stehen bleibt.
+- **Ablenkungsfreier Vollbildmodus (`⛶ Vollbild` in `shared/game-shell.js` / `shared/game-shell.css`):**
+  - Neuer Vollbild-Schalter in der oberen Spielleiste (Fullscreen API mit nahtlosem CSS-Vollbild-Fallback).
+  - Im Vollbildmodus verschwinden Seitentitel, Beschreibungen, Erklärungen, Regeln und Footer – sichtbar bleiben ausschließlich **Spielstand-/Zeitleiste, Einstellungen/Aktionen und das Spielfeld**.
+- **Kompakte, Galaxy-Tablet-freundliche Abstände bei allen Kartenspielen (normal & Vollbild):**
+  - `panndike`, `pandacell`, `panda-spider`, `doppel-solitaer` und `pandataire` richten ihre Spalten konsequent an kompakten `--card-w`-Spuren mit engen Spaltenabständen (`≤ 10 px`) und passgenau gerahmtem Spieltisch aus, sodass sich Karten auf Tablets ohne weite Fingerwege geschmeidig verschieben lassen.
+- **Erklärungen standardmäßig eingeklappt:**
+  - Alle unteren Kurzanleitungen, Legenden und Steuerungsboxen (`doppel-solitaer`, `panndike`, `pahjong`, `des-pandas-juwelen`, `panda-bubbles`, `minenraeumkommando-foxtrott`) starten platzsparend eingeklappt als `<details>` und lassen sich bei Bedarf mit einem Tipp öffnen.
+
 ## ✨ Neu in v3.1
 
 ### 💎 Des Pandas Juwelen: Verfeinerte Edelstein-Palette, eigene Facettenschliffe & dunkles Spielbrett

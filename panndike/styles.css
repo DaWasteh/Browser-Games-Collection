@@ -92,10 +92,12 @@ button { color: inherit; }
 .draw-control select { min-height: 2.05rem; border: 1px solid var(--line); border-radius: .25rem; background: var(--panel2); color: var(--ink); padding: .2rem .35rem; font-weight: 800; }
 
 .game-table {
-  --pile-gap: clamp(.2rem, 1.2vw, .85rem);
+  --pile-gap: clamp(3px, 0.7vw, 10px);
   position: relative;
+  width: min(100%, calc(var(--board-w, 1240px) + var(--table-pad-x, 24px) + 4px));
+  margin-inline: auto;
   overflow: hidden;
-  padding: clamp(.55rem, 2vw, 1.25rem);
+  padding: clamp(.48rem, 1.4vw, .95rem);
   border: 1px solid color-mix(in srgb, var(--line) 60%, #042d25);
   border-radius: .45rem;
   box-shadow: var(--shadow);
@@ -107,7 +109,10 @@ html[data-game-style] body .game-table {
 }
 .top-piles {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  max-width: var(--board-w, 100%);
+  margin-inline: auto;
+  grid-template-columns: repeat(7, var(--card-w, 94px));
+  justify-content: center;
   align-items: start;
   gap: var(--pile-gap);
   min-height: clamp(76px, 13vw, 126px);
@@ -118,11 +123,11 @@ html[data-game-style] body .game-table {
 .waste-group { grid-column: 2; }
 .top-spacer { grid-column: 3; }
 .foundation-group { grid-column: 4 / span 4; }
-.foundations { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--pile-gap); }
+.foundations { display: grid; grid-template-columns: repeat(4, var(--card-w, 94px)); gap: var(--pile-gap); }
 .pile, .foundation {
   position: relative;
   display: grid;
-  width: min(100%, var(--card-w, 94px));
+  width: 100%;
   aspect-ratio: .72;
   margin-inline: auto;
   place-items: center;
@@ -157,14 +162,16 @@ html[data-game-style] body .game-table {
 
 .tableau {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(7, var(--card-w, 94px));
+  justify-content: center;
   align-items: start;
   gap: var(--pile-gap);
   min-height: 360px;
-  padding-top: clamp(.65rem, 2vw, 1.2rem);
+  padding-top: clamp(.5rem, 1.4vw, .9rem);
 }
 .column {
   position: relative;
+  width: 100%;
   min-width: 0;
   min-height: 330px;
   border: 1px dashed rgba(255,255,255,.28);
@@ -176,31 +183,51 @@ html[data-game-style] body .game-table {
 /* Tableau-Karten: Position und Größe hier, Gesicht/Rückseite im gemeinsamen Kartenmodul. */
 .card {
   position: absolute;
-  left: 50%;
+  left: 0;
   display: block;
-  width: min(calc(100% - 2px), var(--card-w, 94px));
+  width: 100%;
   aspect-ratio: .72;
-  transform: translateX(-50%);
+  transform: none;
 }
 .card.selected { z-index: 70 !important; }
 .card.hinted, .pile.hinted, .foundation.hinted, .column.hinted { animation: hint-pulse .8s ease-in-out 2; }
 
 .guide {
-  display: grid;
-  grid-template-columns: minmax(9rem, .7fr) 2.3fr;
-  gap: 1rem 2rem;
-  margin-top: 1rem;
-  padding: 1.15rem 1.3rem;
+  margin-top: .85rem;
   border: 1px solid var(--line);
+  border-radius: .35rem;
   background: var(--panel);
+  color: var(--ink);
 }
-.guide h2 { margin: 0; font: 500 1.6rem/1.1 Georgia, serif; }
+.guide summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .55rem;
+  padding: .75rem 1rem;
+  cursor: pointer;
+  font-weight: 800;
+  list-style: none;
+}
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary::before {
+  content: "▸";
+  display: inline-block;
+  font-size: .95em;
+  line-height: 1;
+  transition: transform .15s ease;
+}
+.guide[open] > summary::before { transform: rotate(90deg); }
+.guide summary .guide-kicker { margin: 0; }
+.guide-body {
+  padding: 0 1.2rem 1.1rem;
+}
 .guide ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0; padding: 0; list-style: none; counter-reset: steps; }
 .guide li { position: relative; padding-left: 2rem; counter-increment: steps; }
 .guide li::before { content: counter(steps); position: absolute; left: 0; top: 0; display: grid; width: 1.45rem; height: 1.45rem; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-size: .75rem; font-weight: 900; }
 .guide li strong, .guide li span { display: block; }
 .guide li span { margin-top: .2rem; color: var(--muted); font-size: .84rem; }
-.guide-note { grid-column: 2; margin: 0; padding-top: .75rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; }
+.guide-note { margin: .85rem 0 0; padding-top: .75rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; }
 kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: .2rem; background: var(--panel2); color: var(--ink); padding: .03rem .28rem; }
 
 .rules { margin: 1rem 0; border: 1px solid var(--line); border-radius: .35rem; background: var(--panel); color: var(--ink); }
@@ -224,8 +251,6 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: .2
 
 @media (min-width: 1400px) {
   .top, main, footer { width: min(1360px, calc(100% - 3rem)); }
-  .pile, .foundation { width: min(100%, var(--card-w, 112px)); }
-  .card { width: min(calc(100% - 2px), var(--card-w, 112px)); }
 }
 @media (min-width: 2400px) {
   .top, main, footer { width: min(1480px, calc(100% - 4rem)); }
@@ -257,9 +282,7 @@ footer { padding: .5rem 0 1.5rem; color: var(--muted); text-align: center; }
   .top-piles { min-height: 0; }
   .tableau { min-height: 240px; padding-top: .5rem; }
   .column { min-height: 220px; }
-  .guide { grid-template-columns: 1fr; }
   .guide ol { grid-template-columns: 1fr; gap: .7rem; }
-  .guide-note { grid-column: 1; }
   .rules-grid { grid-template-columns: 1fr 1fr; }
 }
 

@@ -33,6 +33,9 @@
   let pendingFocusKey = '';
   let winRecorded = false;
   let resizeTimer = 0;
+  let pendingResize = false;
+  let dragController = null;
+  let lastLayout = { vw: 0, vh: 0, fs: '' };
   let lastTap = { key: '', time: 0 };
   let stats = loadStats();
 
@@ -159,6 +162,7 @@
     elapsedMs = 0;
     runningSince = null;
     winRecorded = false;
+    lastTap = { key: '', time: 0 };
     pendingFocusKey = 'stock';
     ui.drawMode.value = String(state.drawCount);
     storeDrawPreference(state.drawCount);
@@ -345,14 +349,19 @@
     sfx('hint');
     say(`Hinweis: ${describeHint(hintMove)}`);
     render();
-    hintTimer = window.setTimeout(() => { hintMove = null; hintTimer = 0; render(); }, 3600);
+    hintTimer = window.setTimeout(() => {
+      hintMove = null;
+      hintTimer = 0;
+      ui.table?.querySelectorAll('.hinted').forEach(el => el.classList.remove('hinted'));
+    }, 3600);
   }
 
   function chooseSource(source, event) {
     if (state.status !== 'playing') return;
     const tapKey = source.zone === 'waste' ? 'waste' : (source.zone === 'foundation' ? `f-${source.suit}` : `t-${source.col}-${source.index}`);
     const now = performance.now();
-    const isDoubleTap = (event && event.detail >= 2) || (lastTap.key === tapKey && (now - lastTap.time) < 380);
+    const deltaTap = now - lastTap.time;
+    const isDoubleTap = (event && event.detail >= 2) || (lastTap.key === tapKey && deltaTap >= 20 && deltaTap < 500);
     lastTap = { key: tapKey, time: now };
     if (isDoubleTap && source.zone !== 'foundation') {
       lastTap = { key: '', time: 0 };
@@ -423,23 +432,58 @@
     return { id: card.id, rank: card.rank, suit: card.suit, label: E.RANK_NAMES[card.rank], faceDown: !card.faceUp };
   }
 
+  let svhProbe = null;
+  function stableViewportHeight() {
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 800;
+    const fs = document.documentElement.dataset.gameFullscreen || '';
+    const isTouch = window.GameShell ? window.GameShell.isTouchMode() : !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    let measured = vh;
+    if (fs !== 'true' && typeof CSS !== 'undefined' && CSS.supports && CSS.supports('height', '100svh')) {
+      if (!svhProbe && document.body) {
+        svhProbe = document.createElement('div');
+        svhProbe.setAttribute('aria-hidden', 'true');
+        svhProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none;z-index:-1;';
+        document.body.appendChild(svhProbe);
+      }
+      const probeH = svhProbe ? svhProbe.getBoundingClientRect().height : 0;
+      if (probeH >= 240) measured = Math.round(probeH);
+    }
+    const isAddressBarShift =
+      isTouch &&
+      lastLayout.vw > 0 &&
+      Math.abs(vw - lastLayout.vw) <= 2 &&
+      fs === lastLayout.fs &&
+      Math.abs(measured - lastLayout.vh) <= 180;
+    if (isAddressBarShift) return lastLayout.vh;
+    lastLayout = { vw, vh: measured, fs };
+    return measured;
+  }
+
   function tableauGeometry() {
     const style = getComputedStyle(ui.tableau);
-    const gap = Number.parseFloat(style.columnGap) || 3;
-    const width = Math.max(210, ui.tableau.clientWidth || 700);
+    const gap = Number.parseFloat(style.columnGap) || 4;
+    const tableStyle = ui.table ? getComputedStyle(ui.table) : null;
+    const tablePadX = tableStyle
+      ? (parseFloat(tableStyle.paddingLeft) + parseFloat(tableStyle.paddingRight) + parseFloat(tableStyle.borderLeftWidth) + parseFloat(tableStyle.borderRightWidth))
+      : 20;
+    const parentWidth = ui.table && ui.table.parentElement ? ui.table.parentElement.clientWidth : 0;
+    const width = Math.max(210, Math.floor(parentWidth > 0 ? parentWidth - tablePadX : (ui.tableau.clientWidth || 700)));
     const columnWidth = (width - gap * 6) / 7;
-    const vh = window.innerHeight || 800;
-    const maxCardW = window.innerWidth >= 1400 ? 112 : 94;
-    // Auf Tablets im Querformat und kompakten Bildschirmen Kartenhöhe an die Viewport-Höhe anpassen,
-    // damit obere Ablagen und lange Tableau-Spalten gleichzeitig ins Bild passen.
-    const heightCappedW = vh <= 820 ? Math.max(40, Math.floor(vh * 0.155 * 0.72)) : maxCardW;
-    const cardWidth = Math.min(maxCardW, heightCappedW, Math.max(28, columnWidth - 2));
+    const vh = stableViewportHeight();
+    const maxCardW = window.innerWidth >= 1400 ? 116 : 108;
+    const heightCappedW = Math.max(40, Math.floor(vh * 0.19 * 0.72));
+    const cardWidth = Math.floor(Math.min(maxCardW, heightCappedW, Math.max(28, columnWidth)));
     const cardHeight = cardWidth / .72;
-    if (ui.table) ui.table.style.setProperty('--card-w', `${Math.round(cardWidth)}px`);
+    const boardWidth = Math.min(width, Math.ceil(7 * cardWidth + 6 * gap));
+    if (ui.table) {
+      ui.table.style.setProperty('--card-w', `${cardWidth}px`);
+      ui.table.style.setProperty('--board-w', `${boardWidth}px`);
+      ui.table.style.setProperty('--table-pad-x', `${Math.ceil(tablePadX)}px`);
+    }
 
     const topPiles = ui.table && ui.table.querySelector('.top-piles');
     const topPilesH = topPiles ? Math.max(cardHeight + 14, topPiles.getBoundingClientRect().height) : cardHeight + 22;
-    const tableStyle = ui.table ? getComputedStyle(ui.table) : null;
     const tablePadY = tableStyle ? (parseFloat(tableStyle.paddingTop) + parseFloat(tableStyle.paddingBottom)) : 20;
     const tableauPadTop = parseFloat(style.paddingTop) || 10;
     const tableOffset = ui.table ? Math.min(ui.table.offsetTop, Math.round(vh * 0.42)) : 180;
@@ -451,10 +495,10 @@
       cardWidth,
       cardHeight,
       targetColHeight,
-      downStep: Math.max(9, Math.min(24, cardHeight * .18)),
-      minDownStep: Math.max(4, Math.min(9, cardHeight * .065)),
-      upStep: Math.max(17, Math.min(36, cardHeight * .31)),
-      minUpStep: Math.max(15, Math.min(22, cardHeight * .19))
+      downStep: Math.max(9, Math.min(22, cardHeight * .16)),
+      minDownStep: Math.max(4, Math.min(8, cardHeight * .06)),
+      upStep: Math.max(17, Math.min(36, cardHeight * .30)),
+      minUpStep: Math.max(14, Math.min(22, cardHeight * .185))
     };
   }
 
@@ -734,7 +778,7 @@
     return null;
   }
   if (window.GameCards) {
-    GameCards.makeDraggable({
+    dragController = GameCards.makeDraggable({
       root: ui.table,
       cardSelector: '[data-drag-source]',
       targetSelector: '[data-drop-tableau], [data-drop-foundation]',
@@ -746,7 +790,7 @@
       cards(source) { return (E.sourceCards(state, source) || []).map(cardData); },
       sourceElements(source) {
         const cards = E.sourceCards(state, source) || [];
-        if (source.zone === 'waste') return [ui.waste];
+        if (source.zone === 'waste') return [ui.waste.querySelector('.waste-card:last-child') || ui.waste];
         if (source.zone === 'foundation') return [document.querySelector(`[data-focus-key="foundation-${source.suit}"]`)].filter(Boolean);
         return cards.map(card => ui.tableau.querySelector(`[data-card-id="${card.id}"]`)).filter(Boolean);
       },
@@ -770,7 +814,13 @@
         flipOverrides = null;
         return ok;
       },
-      cancel(source, hadTarget) { if (!hadTarget) say('Karte wieder zurückgelegt.'); }
+      cancel(source, hadTarget) { if (!hadTarget) say('Karte wieder zurückgelegt.'); },
+      onEnd() {
+        if (pendingResize) {
+          pendingResize = false;
+          window.requestAnimationFrame(renderNow);
+        }
+      }
     });
   }
 
@@ -809,9 +859,32 @@
   ui.resultDaily.addEventListener('click', () => executeAction({ kind: 'daily', drawCount: state.drawCount }));
   ui.resultUndo.addEventListener('click', undo);
 
-  window.addEventListener('resize', () => {
+  function scheduleResizeRender(force) {
+    const vw = window.innerWidth || 1024;
+    const vh = window.innerHeight || 800;
+    const fs = document.documentElement.dataset.gameFullscreen || '';
+    const isTouch = window.GameShell ? window.GameShell.isTouchMode() : !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (!force && isTouch && lastLayout.vw > 0 && Math.abs(vw - lastLayout.vw) <= 2 && fs === lastLayout.fs && Math.abs(vh - lastLayout.vh) <= 180) {
+      return;
+    }
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(renderNow, 100);
+    resizeTimer = window.setTimeout(() => {
+      if (dragController && dragController.isActive()) {
+        pendingResize = true;
+        return;
+      }
+      renderNow();
+    }, 100);
+  }
+
+  window.addEventListener('resize', () => scheduleResizeRender(false));
+  window.addEventListener('orientationchange', () => {
+    lastLayout = { vw: 0, vh: 0, fs: '' };
+    scheduleResizeRender(true);
+  });
+  window.addEventListener('game:fullscreenchange', () => {
+    lastLayout = { vw: 0, vh: 0, fs: '' };
+    scheduleResizeRender(true);
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { pauseClock(); saveGame(); }
