@@ -186,6 +186,27 @@ try {
     if (!condition) throw new Error(message);
   }
 
+  async function touchDrag(fromX, fromY, toX, toY, steps = 10) {
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    try {
+      const touchPoint = (x, y) => [{ x: Math.round(x), y: Math.round(y), radiusX: 12, radiusY: 12, force: 1, id: 1 }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touchPoint(fromX, fromY) });
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        await delay(14);
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: touchPoint(fromX + (toX - fromX) * t, fromY + (toY - fromY) * t)
+        });
+      }
+      await delay(14);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await delay(80);
+    } finally {
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    }
+  }
+
   for (const game of games) {
     const eventStart = cdp.events.length;
     await navigate(`${game}/index.html`);
@@ -386,6 +407,46 @@ try {
         return { cards: cards.length, belowStock: top >= stockBottom - 1, insideArea: bottom <= areaBottom + 2, tableauHeight: document.querySelector('#tableau').getBoundingClientRect().height };
       })()`);
       assert(deepLayout.cards >= 90 && deepLayout.belowStock && deepLayout.insideArea, `panda-spider: deep columns overlap stock/area ${JSON.stringify(deepLayout)}`);
+
+      // v3.3: Echter CDP-Touch-Drag (mit implizitem Touch-Pointer-Capture) auf Tablet-Ansicht.
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 745, mobile: true, deviceScaleFactor: 2 });
+      await delay(140);
+      const spiderTouchPts = await evaluate(`(() => {
+        window.scrollTo(0, 0);
+        document.getElementById('new-game').click();
+        const rankOf = el => {
+          const t = el?.querySelector('.pc-rank')?.textContent?.trim();
+          return ({ A: 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, B: 11, D: 12, K: 13 })[t] || 0;
+        };
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const topCards = [...document.querySelectorAll('#tableau .column')].map(c => c.querySelector('.card:last-child'));
+          for (let i = 0; i < topCards.length; i++) {
+            for (let j = 0; j < topCards.length; j++) {
+              if (i !== j && rankOf(topCards[i]) > 0 && rankOf(topCards[j]) === rankOf(topCards[i]) + 1) {
+                const sr = topCards[i].getBoundingClientRect();
+                const dr = topCards[j].getBoundingClientRect();
+                return {
+                  movesBefore: Number(document.getElementById('moves').textContent),
+                  x1: sr.left + sr.width / 2, y1: sr.top + sr.height / 2,
+                  x2: dr.left + dr.width / 2, y2: dr.top + dr.height / 2
+                };
+              }
+            }
+          }
+          document.getElementById('new-game').click();
+        }
+        return null;
+      })()`);
+      assert(!!spiderTouchPts, 'panda-spider: no legal top-card move found for CDP touch drag');
+      await touchDrag(spiderTouchPts.x1, spiderTouchPts.y1, spiderTouchPts.x2, spiderTouchPts.y2);
+      const spiderAfterTouch = await evaluate(`({
+        moves: Number(document.getElementById('moves').textContent),
+        ghosts: document.querySelectorAll('.pc-ghost').length
+      })`);
+      assert(spiderAfterTouch.moves === spiderTouchPts.movesBefore + 1 && spiderAfterTouch.ghosts === 0,
+        `panda-spider: real CDP touch drag failed ${JSON.stringify({ spiderTouchPts, spiderAfterTouch })}`);
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, mobile: true, deviceScaleFactor: 1 });
+      await delay(120);
     }
 
     if (game === 'panda-bubbles') {
@@ -1275,6 +1336,39 @@ try {
           assert(layout.overflowers.length === 0, `pandataire: ${m} element overflow at ${width}px ${JSON.stringify(layout.overflowers)}`);
         }
       }
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 745, deviceScaleFactor: 2, mobile: true });
+      await delay(100);
+      const ptTouchPts = await evaluate(`(() => {
+        window.scrollTo(0, 0);
+        Pandataire.newGame('tripeaks', 42);
+        const legal = (a, b) => Math.abs(a - b) === 1 || (a === 1 && b === 13) || (a === 13 && b === 1);
+        for (let tries = 0; tries < 24; tries++) {
+          const st = Pandataire.getState();
+          const top = st.waste.at(-1);
+          for (const btn of document.querySelectorAll('#tableau .card:not(:disabled)')) {
+            const card = st.cards[Number(btn.dataset.id)];
+            if (card && !card.removed && top && legal(card.rank, top.rank)) {
+              const sr = btn.getBoundingClientRect();
+              const dr = document.getElementById('waste').getBoundingClientRect();
+              return {
+                movesBefore: st.moves,
+                x1: sr.left + sr.width / 2, y1: sr.top + sr.height / 2,
+                x2: dr.left + dr.width / 2, y2: dr.top + dr.height / 2
+              };
+            }
+          }
+          Pandataire.draw();
+        }
+        return null;
+      })()`);
+      assert(!!ptTouchPts, 'pandataire: no legal move found for CDP touch drag');
+      await touchDrag(ptTouchPts.x1, ptTouchPts.y1, ptTouchPts.x2, ptTouchPts.y2);
+      const ptAfterTouch = await evaluate(`({
+        moves: Pandataire.getState().moves,
+        ghosts: document.querySelectorAll('.pc-ghost').length
+      })`);
+      assert(ptAfterTouch.moves === ptTouchPts.movesBefore + 1 && ptAfterTouch.ghosts === 0,
+        `pandataire: real CDP touch drag failed ${JSON.stringify({ ptTouchPts, ptAfterTouch })}`);
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
       await evaluate(`Pandataire.setMode('tripeaks')`);
     }
@@ -1340,6 +1434,31 @@ try {
       })()`);
       assert(responsiveSelection.selectedBefore && responsiveSelection.escapeCleared, 'pandacell: Escape did not cancel card selection');
       assert(responsiveSelection.columnsInside && responsiveSelection.cardsBeforeControls, `pandacell: responsive/dynamic tableau failed ${JSON.stringify(responsiveSelection)}`);
+
+      // v3.3: Echter CDP-Touch-Drag einer Tableau-Karte in eine freie Zelle.
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 745, mobile: true, deviceScaleFactor: 2 });
+      await delay(140);
+      const cellTouchPts = await evaluate(`(() => {
+        window.scrollTo(0, 0);
+        PandaCell.newGame(1);
+        const sr = document.querySelector('#tableau .column[data-column="0"] .card:last-child').getBoundingClientRect();
+        const dr = document.querySelector('#free-cells [data-drop="free"][data-index="0"]').getBoundingClientRect();
+        return {
+          movesBefore: PandaCell.getState().moves,
+          x1: sr.left + sr.width / 2, y1: sr.top + sr.height / 2,
+          x2: dr.left + dr.width / 2, y2: dr.top + dr.height / 2
+        };
+      })()`);
+      await touchDrag(cellTouchPts.x1, cellTouchPts.y1, cellTouchPts.x2, cellTouchPts.y2);
+      const cellAfterTouch = await evaluate(`({
+        moves: PandaCell.getState().moves,
+        free0: PandaCell.getState().free[0],
+        ghosts: document.querySelectorAll('.pc-ghost').length
+      })`);
+      assert(cellAfterTouch.moves === cellTouchPts.movesBefore + 1 && cellAfterTouch.free0 !== null && cellAfterTouch.ghosts === 0,
+        `pandacell: real CDP touch drag failed ${JSON.stringify({ cellTouchPts, cellAfterTouch })}`);
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, mobile: true, deviceScaleFactor: 1 });
+      await delay(120);
     }
 
     if (game === 'panndike') {
@@ -1464,7 +1583,42 @@ try {
         };
       })()`);
       assert(tabletFit.count === 17 && tabletFit.fitsInViewport, `panndike: 17-card tablet stack clips viewport ${JSON.stringify(tabletFit)}`);
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
+
+      // v3.3: Echter CDP-Touch-Drag im Klondike-Tableau auf Tablet.
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 745, mobile: true, deviceScaleFactor: 2 });
+      await delay(140);
+      const pkTouchPts = await evaluate(`(() => {
+        window.scrollTo(0, 0);
+        Panndike.newGame({ seed: 'panndike-touch-test', drawCount: 1, dealType: 'random' });
+        const E = Panndike.engine;
+        const st = Panndike.getState();
+        for (let from = 0; from < 7; from++) {
+          const idx = st.tableau[from].length - 1;
+          for (let to = 0; to < 7; to++) {
+            if (to !== from && E.canMoveToTableau(st, { zone: 'tableau', col: from, index: idx }, to)) {
+              const sr = document.querySelector('#tableau .column[data-col="' + from + '"] .card:last-child').getBoundingClientRect();
+              const dstCol = document.querySelector('#tableau .column[data-col="' + to + '"]');
+              const dr = (dstCol.querySelector('.card:last-child') || dstCol).getBoundingClientRect();
+              return {
+                movesBefore: st.moves,
+                x1: sr.left + sr.width / 2, y1: sr.top + sr.height / 2,
+                x2: dr.left + dr.width / 2, y2: dr.top + dr.height / 2
+              };
+            }
+          }
+        }
+        return null;
+      })()`);
+      assert(!!pkTouchPts, 'panndike: no legal move found for CDP touch drag');
+      await touchDrag(pkTouchPts.x1, pkTouchPts.y1, pkTouchPts.x2, pkTouchPts.y2);
+      const pkAfterTouch = await evaluate(`({
+        moves: Panndike.getState().moves,
+        ghosts: document.querySelectorAll('.pc-ghost').length
+      })`);
+      assert(pkAfterTouch.moves === pkTouchPts.movesBefore + 1 && pkAfterTouch.ghosts === 0,
+        `panndike: real CDP touch drag failed ${JSON.stringify({ pkTouchPts, pkAfterTouch })}`);
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, mobile: true, deviceScaleFactor: 1 });
+      await delay(120);
     }
 
     if (game === 'doppel-solitaer') {
@@ -1811,6 +1965,43 @@ try {
         `doppel-solitaer: touch drag recovery after long-press/re-render failed ${JSON.stringify(tabletV32)}`);
       assert(tabletV32.fsActive && tabletV32.hiddenInFs && tabletV32.visibleInFs && !tabletV32.fsOverflow && tabletV32.fsColGap >= 2 && tabletV32.fsColGap <= 12 && tabletV32.fsExited,
         `doppel-solitaer: fullscreen mode or tablet spacing check failed ${JSON.stringify(tabletV32)}`);
+
+      // v3.3: Echter CDP-Touch-Drag (Chromium Input.dispatchTouchEvent -> implizites Touch-Pointer-Capture
+      // auf der Karte + bubbelndes lostpointercapture beim Übergang an .game-table!).
+      const realTouchSetup = await evaluate(`(() => {
+        window.scrollTo(0, 0);
+        DoppelSolitaer.setOneClick(false);
+        DoppelSolitaer.newGame({ seed: 'doppel-smoke-deal', drawCount: 1, dealType: 'random' });
+        window.__v33LostCaptures = [];
+        document.querySelector('.game-table').addEventListener('lostpointercapture', e => {
+          window.__v33LostCaptures.push(e.target.tagName + '.' + e.target.className.split(' ')[0]);
+        });
+        const ace = document.querySelector('#tableau .column:nth-child(8) .card:last-child');
+        const fnd = document.querySelector('#foundations .foundation[data-suit="' + ace.dataset.suit + '"]');
+        const ar = ace.getBoundingClientRect();
+        const fr = fnd.getBoundingClientRect();
+        const c0 = document.querySelector('#tableau .column[data-col="0"] .card:last-child').getBoundingClientRect();
+        const c1 = document.querySelector('#tableau .column[data-col="1"] .card:last-child').getBoundingClientRect();
+        return {
+          ace: { x: ar.left + ar.width / 2, y: ar.top + ar.height / 2 },
+          fnd: { x: fr.left + fr.width / 2, y: fr.top + fr.height / 2 },
+          c0: { x: c0.left + c0.width / 2, y: c0.top + c0.height / 2 },
+          c1: { x: c1.left + c1.width / 2, y: c1.top + c1.height / 2 }
+        };
+      })()`);
+      await touchDrag(realTouchSetup.ace.x, realTouchSetup.ace.y, realTouchSetup.fnd.x, realTouchSetup.fnd.y, 12);
+      await touchDrag(realTouchSetup.c0.x, realTouchSetup.c0.y, realTouchSetup.c1.x, realTouchSetup.c1.y, 6);
+      const realTouchAfter = await evaluate(`({
+        moves: DoppelSolitaer.getState().moves,
+        fndCount: DoppelSolitaer.getState().foundations.reduce((s, p) => s + p.length, 0),
+        col0Len: DoppelSolitaer.getState().tableau[0].length,
+        ghosts: document.querySelectorAll('.pc-ghost').length,
+        scrollY: window.scrollY,
+        lostCaptures: window.__v33LostCaptures
+      })`);
+      assert(realTouchAfter.fndCount === 1 && realTouchAfter.col0Len === 0 && realTouchAfter.moves === 2 && realTouchAfter.ghosts === 0 && realTouchAfter.scrollY === 0,
+        `doppel-solitaer: real CDP touch drag failed ${JSON.stringify(realTouchAfter)}`);
+
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, mobile: false, deviceScaleFactor: 1 });
     }
 
@@ -1986,7 +2177,7 @@ try {
     };
   })()`);
   assert(launcher.count === 21 && launcher.unique === 21 && launcher.allTargetsLoad && launcher.headerCount === '21', `launcher: expected 21 unique loadable games ${JSON.stringify(launcher)}`);
-  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 3.2') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.hasDoppelSolitaer && launcher.actionChip && !launcher.overflow, `launcher: v3.2 integration is incomplete ${JSON.stringify(launcher)}`);
+  assert(launcher.hasBubbles && launcher.hasJewels && launcher.version.includes('Version 3.3') && launcher.hasAsteroids && launcher.hasGloamdeep && launcher.hasDoppelSolitaer && launcher.actionChip && !launcher.overflow, `launcher: v3.3 integration is incomplete ${JSON.stringify(launcher)}`);
 
   // v1.9: Kategorie-Chips, Suche und Ton-Schalter des Launchers.
   const launcherFilters = await evaluate(`(async () => {

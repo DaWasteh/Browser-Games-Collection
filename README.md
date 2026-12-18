@@ -83,6 +83,19 @@ Gloamdeep bringt zusätzlich eigene Browser-Tests mit: `node gloamdeep/tests/smo
 Etagen und Wächter) und `node gloamdeep/tests/soak.mjs` (Bot kämpft beschleunigt durch
 20 Etagen inklusive aller vier Wächter).
 
+## ✨ Neu in v3.3
+
+### 📱 Echter Tablet-Touch-Drag-Fix für alle fünf Kartenspiele (`shared/card-deck.js`)
+
+- **Bubbelndes `lostpointercapture` beim Touch-Ziehen behoben:**
+  - Auf echten Touch-Geräten (z. B. Chrome auf Android-Tablets wie Samsung Galaxy Tab S7+) hält die angetippte Karte bei `pointerdown` automatisch ein **implizites Pointer-Capture**. Übernimmt der Spielfeld-Container (`root`) das Capture beim Überschreiten der Ziehschwelle in `begin()`, feuert der Browser `lostpointercapture` an der Karten-Schaltfläche – dieses Ereignis bubbelt bis zu `root` hoch und hatte in v3.2 jeden Touch-Zug nach ~15 ms sofort wieder abgebrochen (`„Karte wieder zurückgelegt.“`).
+  - Der `lostpointercapture`-Listener prüft nun strikt `event.target === root`, verfolgt bestätigtes Capture über `gotpointercapture` und bricht laufende Touch-Züge nicht fälschlich beim Capture-Wechsel ab.
+- **Synchrone Kartenvorschau & schnelle Wischzüge:**
+  - Die Zieh-Vorschau (`.pc-ghost`) wird jetzt sofort in `begin()` sowie direkt vor der Zielsuche in `onUp()` synchron an die reale Fingerposition gesetzt – kein Frame-Versatz bei `(0, 0)` und treffsicheres Ablegen auch bei sehr schnellen Wischbewegungen.
+  - Die Post-Drag-Klicksperre verhindert zuverlässig späte Geisterklicks nach abgebrochenen oder beendeten Zügen, wird aber bei jedem neuen echten Touch-Kontakt (`pointerdown`) sofort zurückgesetzt, sodass direkte Folgetipps verzögerungsfrei reagieren.
+- **Echte CDP-Touch-Regressionstests (`browser-smoke-test.mjs`):**
+  - Alle fünf Kartenspiele (**Doppel-Solitär**, **Panndike**, **Panda Spider**, **PandaCell** und **Pandataire**) werden nun mit echten Chromium-Touch-Ereignissen (`Input.dispatchTouchEvent` inklusive implizitem Touch-Pointer-Capture) statt nur synthetischen `PointerEvent`-Objekten getestet.
+
 ## ✨ Neu in v3.2
 
 ### ♦️ Doppel-Solitär & Kartenspiele: Stabiler Touch-Drag, Vollbildmodus, eingeklappte Erklärungen & kompakte Tablet-Abstände

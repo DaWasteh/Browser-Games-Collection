@@ -389,9 +389,14 @@
     function release(current) {
       if (frame) { cancelAnimationFrame(frame); frame = 0; }
       if (current.rootCaptured && root && typeof root.releasePointerCapture === 'function') {
-        try { root.releasePointerCapture(current.pointerId); } catch (_error) { /* optional */ }
+        try {
+          if (typeof root.hasPointerCapture !== 'function' || root.hasPointerCapture(current.pointerId)) {
+            root.releasePointerCapture(current.pointerId);
+          }
+        } catch (_error) { /* optional */ }
       }
       current.rootCaptured = false;
+      current.rootCaptureActive = false;
       document.body.classList.remove('pc-dragging');
       clearHover(current);
       clearLegal(current);
@@ -403,9 +408,22 @@
       }
     }
 
+    function positionGhost(current, withTilt) {
+      if (!current || !current.ghost) return;
+      const x = current.x - current.grabX;
+      const y = current.y - current.grabY - current.lift;
+      if (withTilt) {
+        const velocity = current.x - current.paintX;
+        current.paintX = current.x;
+        current.tilt = current.tilt * .7 + Math.max(-7, Math.min(7, velocity * .35)) * .3;
+      }
+      current.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${current.tilt.toFixed(2)}deg) scale(1.04)`;
+    }
+
     function abortDrag(current) {
       release(current);
       if (current.started) {
+        suppressUntil = performance.now() + 350;
         if (current.ghost) returnGhost(current);
         else restoreSources(current);
         if (config.cancel) {
@@ -451,6 +469,7 @@
         drag.grabX = drag.startX - base.left;
         drag.grabY = drag.startY - base.top;
         drag.lift = drag.pointerType === 'touch' ? Math.min(28, base.height * .3) : 0;
+        positionGhost(drag, false);
         sources.forEach(el => el.classList.add('pc-drag-source'));
         drag.legal = [];
         if (config.canDrop) {
@@ -475,12 +494,7 @@
     function paint() {
       frame = 0;
       if (!drag || !drag.ghost) return;
-      const x = drag.x - drag.grabX;
-      const y = drag.y - drag.grabY - drag.lift;
-      const velocity = drag.x - drag.paintX;
-      drag.paintX = drag.x;
-      drag.tilt = drag.tilt * .7 + Math.max(-7, Math.min(7, velocity * .35)) * .3;
-      drag.ghost.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${drag.tilt.toFixed(2)}deg) scale(1.04)`;
+      positionGhost(drag, true);
       const target = findTarget(drag, drag.x, drag.y);
       if (target !== drag.hover) {
         clearHover(drag);
@@ -491,6 +505,8 @@
     function onDown(event) {
       if (event.isPrimary === false) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
+      // Neuer primärer Kontakt hebt eine alte Post-Drag-Klicksperre sofort auf.
+      suppressUntil = 0;
       // Selbstheilung: Kommt ein neuer primärer pointerdown an, während noch ein alter
       // drag-Zustand hängt (z. B. nach verlorenem pointerup auf Tablets), sauber aufräumen.
       if (drag) {
@@ -517,6 +533,7 @@
         tilt: 0,
         started: false,
         rootCaptured: false,
+        rootCaptureActive: false,
         ghost: null,
         sources: [],
         legal: [],
@@ -526,6 +543,10 @@
 
     function onMove(event) {
       if (!drag || event.pointerId !== drag.pointerId) return;
+      if (drag.pointerType === 'mouse' && event.isTrusted && event.buttons === 0) {
+        onCancel(event);
+        return;
+      }
       drag.x = event.clientX;
       drag.y = event.clientY;
       if (!drag.started) {
@@ -557,7 +578,10 @@
         return;
       }
       event.preventDefault();
-      suppressUntil = performance.now() + 180;
+      suppressUntil = performance.now() + 350;
+      current.x = event.clientX;
+      current.y = event.clientY;
+      positionGhost(current, false);
       let target = null;
       let ok = false;
       try {
@@ -614,8 +638,23 @@
       }
     }, true);
     root.addEventListener('dragstart', event => event.preventDefault());
+    root.addEventListener('gotpointercapture', event => {
+      if (event.target === root && drag && event.pointerId === drag.pointerId) {
+        drag.rootCaptureActive = true;
+      }
+    });
     root.addEventListener('lostpointercapture', event => {
-      if (drag && drag.rootCaptured && event.pointerId === drag.pointerId) onCancel(event);
+      // Beim Touch-Start hält die angetippte Karte implizites Pointer-Capture.
+      // Übernimmt root das Capture in begin(), bubbelt lostpointercapture der Karte hoch
+      // und darf den laufenden Zug keinesfalls abbrechen!
+      if (event.target !== root) return;
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const wasConfirmed = drag.rootCaptureActive;
+      drag.rootCaptured = false;
+      drag.rootCaptureActive = false;
+      if (!root.isConnected || (wasConfirmed && drag.pointerType === 'mouse')) {
+        onCancel(event);
+      }
     });
     window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', onUp, { passive: false });
